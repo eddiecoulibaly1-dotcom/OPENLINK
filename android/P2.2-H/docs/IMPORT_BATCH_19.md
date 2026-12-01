@@ -30,3 +30,7 @@ Regression test: deliberately make `index.tsv` a directory so index replacement 
 ## Import ledger
 
 No new archive paths. The cumulative ledger remains **57/113 paths present** (54 byte-exact archive files and 3 modified archive files: LocalContentCache source/runner and guarded OkHttp adapter). This is a batch ledger, not a fresh full-tree census.
+
+## Storage integration note
+
+The extracted ZIP's `MainActivity.kt` initializes this cache under app-private `filesDir` (not Android's purgeable `cacheDir`). That MainActivity is not yet imported, so the storage path is not verified in the branch. Android recommends private app-specific internal storage for app-owned files without broad storage permissions; cache directories may be removed by the OS. See https://developer.android.com/training/data-storage/app-specific . When integrating offline/pinned text, retain explicit TTL/quotas and handle missing or failed files; do not promise permanent retention.
