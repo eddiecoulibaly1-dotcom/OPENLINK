@@ -2,33 +2,30 @@
 
 Application Android open-source d'analyse, d'optimisation et de gestion intelligente de la connectivité Internet mobile, sans équipement externe.
 
-## Réalité technique et sécurité
-OPENLINK ne crée pas d'Internet et ne convertit pas les ondes radio ambiantes en accès Internet. Il optimise et diagnostique les accès existants et autorisés. Aucun contournement de protection, accès réseau non autorisé, interception ou décryptage.
+## Sécurité et faisabilité
+OPENLINK ne crée pas Internet et ne convertit pas les ondes radio ambiantes en accès Internet. Il diagnostique et optimise les accès existants, légitimes et autorisés. Aucun contournement, accès non autorisé, interception ou décryptage.
 
-## Prototype
-Le prototype local P2.2-H comprend:
-- diagnostics ConnectivityManager / NetworkCapabilities et tests HTTPS
-- découverte Wi-Fi soumise aux restrictions Android et consentement
-- suggestions Wi-Fi système, jamais connexion forcée
-- optimisation data, cache local, historique opt-in
-- downloader HTTPS limité, budget de données, DNS/IP strict, reprise HTTP
-- modèle de politique WorkManager / UIDT (Android 14+) encore non connecté aux APIs UIDT réelles
+## Prototype source (local archive; import GitHub pending)
+- Diagnostics réseau Android et test HTTPS
+- Découverte Wi-Fi soumise aux restrictions Android; suggestions système, pas de connexion forcée
+- Optimisation de données, cache local et historique opt-in
+- Téléchargements HTTPS limités, budget, DNS/IP strict, reprise HTTP
+- WorkManager / UIDT scheduler policy model; UIDT integration not yet implemented
+- Android 16 WorkManager fallback quota-risk awareness (P2.2-I)
 
-## État de validation (2026-12-01)
-233 vérifications isolées/statique/stubs annoncées dans le rapport local. Build Android réel, APK, tests téléphone et transfert HTTPS réel restent **non validés**. CI Android est configurée, mais aucun résultat CI ne doit être considéré réussi avant exécution.
+## Validation (2026-12-01)
+233 assertions of the combined model suite printed PASS, but the orchestration timed out before a final exit code. P2.2-I scheduler tests 15/15 PASS individually; Python invariants, worker stub compile and MainActivity parser PASS. No full Android build/APK/device test/real HTTPS transfer yet: runtime lacks Gradle, Android SDK and ADB.
 
-## Build
-JDK 17, Android SDK Platform 35, Gradle 8.9:
-```sh
-gradle testDebugUnitTest assembleDebug
-./scripts/verify_source.sh
-```
+The repository is initialized, but the complete 113-file source is **not yet imported**. See [import status](docs/IMPORT_STATUS.md).
+
+## Import path for CI
+Extract source to `android/P2.2-H/`. CI intentionally fails until `android/P2.2-H/settings.gradle.kts` exists; it then builds/tests from that root and uploads the debug APK artifact.
 
 ## Roadmap
-- P0: importer et vérifier le code complet; CI Android
-- P0.1: APK debug reproductible et validation téléphone
-- P0.2: test réseau autorisé, portail captif, Data Saver, roaming, metered
-- P2.2-H: connecter UIDT/WorkManager aux APIs Android après tests
-- P3: optimisation local-first et cache/téléchargements consentis
+- P0: import complete source tree and verify CI
+- P0.1: reproducible APK + real Android device validation
+- P0.2: authorized Wi-Fi, captive portal, cellular/metered/Data Saver/roaming tests
+- P2.2-H/I: real JobScheduler UIDT integration, foreground notification and Android 16 quota-aware fallback
+- P3: consent-based local-first content and transfers
 
-Voir `docs/` pour recherche, journal et backlog.
+See docs for research, backlog, feasibility and reports.
