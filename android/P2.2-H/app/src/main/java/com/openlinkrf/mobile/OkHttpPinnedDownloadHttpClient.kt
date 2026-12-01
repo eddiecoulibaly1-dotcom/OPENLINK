@@ -82,7 +82,7 @@ class OkHttpPinnedDownloadHttpClient(
             override val etag: String? = response.header("ETag")
             override val lastModified: String? = response.header("Last-Modified")
             override val location: String? = response.header("Location")
-            override val body = if (status == 200) response.body.byteStream() else null
+            override val body = if (status == 200 || status == 206) response.body.byteStream() else null
             override fun close() = response.close()
         }
     }
