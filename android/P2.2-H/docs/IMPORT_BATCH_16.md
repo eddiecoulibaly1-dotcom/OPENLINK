@@ -32,4 +32,4 @@ The runner covers 200/206/304/redirect responses, allow-listed headers, private 
 
 ## Import ledger
 
-Batch 15 ended at 54/113. These two archive paths are present, advancing the path-presence ledger to **56/113 (49.6%)**. Of those, **55/113 are byte-exact archive files** and one (the OkHttp adapter) is a documented modified source. The full Gradle project and full-engine APK remain incomplete.
+Batch 15 ended at 54/113. These two archive paths are present, advancing the path-presence ledger to **56/113 (49.6%)**. Of those, **53/113 are byte-exact archive files** and three (the cache source, cache runner and OkHttp adapter) are documented modified sources. The full Gradle project and full-engine APK remain incomplete.
