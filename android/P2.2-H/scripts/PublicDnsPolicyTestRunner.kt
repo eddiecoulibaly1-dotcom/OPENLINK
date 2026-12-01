@@ -52,7 +52,7 @@ fun main() {
     }
     test("strict resolver canonicalizes before raw DNS") {
         var seen = ""
-        val resolver = StrictPublicHostResolver(RawHostResolver { host -> seen = host; listOf(ip("8.8.8.8") ) })
+        val resolver = StrictPublicHostResolver(RawHostResolver { host -> seen = host; listOf(ip("8.8.8.8")) })
         check(resolver.resolve("ExAmPlE.test").single().hostAddress == "8.8.8.8")
         check(seen == "example.test")
     }
