@@ -39,7 +39,6 @@ class DailyDownloadBudgetStore(context: Context) {
     }
 
     fun charge(id: String, deltaBytes: Long): Boolean = synchronized(lock) {
-        if (deltaBytes == 0L) return@synchronized true
         val day = todayKey(); ensureDayLocked(day); cleanupStaleReservationsLocked(day)
         val current = readSnapshotLocked(day, prefs.getLong(KEY_LIMIT, DailyDownloadBudgetModel.DEFAULT_LIMIT_BYTES))
         val result = DailyDownloadBudgetModel.charge(current, id, deltaBytes)
