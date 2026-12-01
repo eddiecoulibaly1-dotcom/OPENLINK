@@ -1,37 +1,34 @@
 # OPENLINK RF Mobile
 
-**OPENLINK RF Mobile est une application Android open-source qui analyse et optimise la connectivité Internet, réduit la consommation de données et améliore les téléchargements, sans équipement externe.**
+Application Android open-source d'analyse, d'optimisation et de gestion intelligente de la connectivité Internet mobile, sans équipement externe.
 
-## Objectif
+## Réalité technique et sécurité
+OPENLINK ne crée pas d'Internet et ne convertit pas les ondes radio ambiantes en accès Internet. Il optimise et diagnostique les accès existants et autorisés. Aucun contournement de protection, accès réseau non autorisé, interception ou décryptage.
 
-Aider l'utilisateur à tirer le meilleur parti des connexions Internet **déjà accessibles et autorisées** depuis son téléphone Android : diagnostic, Wi-Fi public/community dont l'accès est autorisé, optimisation de données, cache local et téléchargements contrôlés.
+## Prototype
+Le prototype local P2.2-H comprend:
+- diagnostics ConnectivityManager / NetworkCapabilities et tests HTTPS
+- découverte Wi-Fi soumise aux restrictions Android et consentement
+- suggestions Wi-Fi système, jamais connexion forcée
+- optimisation data, cache local, historique opt-in
+- downloader HTTPS limité, budget de données, DNS/IP strict, reprise HTTP
+- modèle de politique WorkManager / UIDT (Android 14+) encore non connecté aux APIs UIDT réelles
 
-OPENLINK ne crée pas une connexion à partir des ondes ambiantes, ne contourne pas les protections des opérateurs, ne décrypte pas les communications et ne se connecte pas à des réseaux privés sans permission.
+## État de validation (2026-12-01)
+233 vérifications isolées/statique/stubs annoncées dans le rapport local. Build Android réel, APK, tests téléphone et transfert HTTPS réel restent **non validés**. CI Android est configurée, mais aucun résultat CI ne doit être considéré réussi avant exécution.
 
-## État au 1er décembre 2026
+## Build
+JDK 17, Android SDK Platform 35, Gradle 8.9:
+```sh
+gradle testDebugUnitTest assembleDebug
+./scripts/verify_source.sh
+```
 
-- Prototype source local : P2.2-G (reprise HTTP persistante) + P2.2-H (modèle de choix WorkManager/UIDT).
-- 233 checks modèles, statiques et compilation de stubs réussis dans l'espace de travail.
-- **Non démontré** : build Android complet, APK, test HTTPS réel, test sur téléphone.
-- **Source applicative pas encore importée dans ce dépôt**; ce dépôt démarre comme documentation/roadmap et une issue de suivi a été créée.
+## Roadmap
+- P0: importer et vérifier le code complet; CI Android
+- P0.1: APK debug reproductible et validation téléphone
+- P0.2: test réseau autorisé, portail captif, Data Saver, roaming, metered
+- P2.2-H: connecter UIDT/WorkManager aux APIs Android après tests
+- P3: optimisation local-first et cache/téléchargements consentis
 
-## Fonctionnalités du prototype
-
-- Diagnostics réseau via APIs Android; distinction Internet validé, réseau mesuré, Data Saver et débit estimé.
-- Scan Wi-Fi soumis aux permissions, throttling et décisions Android; suggestion d'accès réseau avec approbation système.
-- Cache local-first opt-in.
-- Téléchargements HTTPS bornés, budget data local, DNS strict, redirects contrôlés, ETag et reprise Range/If-Range.
-- Tests modèles sans réseau; aucune promesse de connexion gratuite.
-
-## Limites fondamentales
-
-Android et le matériel/opérateur contrôlent les radios, l'accès aux réseaux, le basculement système et les capacités de scan. L'application peut diagnostiquer et optimiser les accès existants, mais ne peut garantir une connexion si aucun accès Internet autorisé n'est disponible.
-
-## Suivi
-
-- [Roadmap](docs/ROADMAP.md)
-- [Limites Android et radio](docs/PLATFORM_LIMITS.md)
-- [P2.2-H UIDT research](docs/P2.2H_UIDT.md)
-- [Issue — import source et build CI](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/issues/1)
-
-Le code et les validations doivent être importés et reproduits par CI avant toute déclaration de release.
+Voir `docs/` pour recherche, journal et backlog.
