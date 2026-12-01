@@ -254,7 +254,7 @@ fun main() {
         val result = engine.download(DownloadRequest("https://example.test/file", File(dir, "x"), 100, cachedCopyExists = false, shouldStop = { true }))
         check(result is DownloadResult.Failed && client.requested.isEmpty()); dir.deleteRecursively()
     }
-    test("cancel mid-stream preserves prior cache") {
+    test("cancel mid-stream preserves prior cache file") {
         val dir = tempDir(); val target = File(dir, "cancel.bin"); target.writeText("old")
         var stopCalls = 0
         val engine = DownloadEngine(FakeClient(mutableListOf(FakeResponse(200, 10, body = ByteArray(10)))), publicResolver("example.test")) { policy() }
