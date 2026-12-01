@@ -17,6 +17,7 @@ Use a real Android 10+ phone only with networks the tester is authorized to use.
 - [ ] App does not request location, Wi-Fi scan, or credentials.
 
 ## P0.2 — authorized network states
+- [ ] When Android supplies bandwidth estimates, verify they are explicitly labeled as first-hop estimates, not a speed test; when absent/zero, OPENLINK shows unavailable instead of inventing values.
 | Scenario | How to test safely | Expected |
 |---|---|---|
 | Offline | Disable Wi-Fi and mobile data through Android settings | NONE/offline advice; no probe auto-run |
