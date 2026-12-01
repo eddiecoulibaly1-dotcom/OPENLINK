@@ -6,7 +6,7 @@ on:
     branches:
       - import/full-p2-2-h
     paths:
-      - 'android/P2.2-H/**'
+      - 'android/OPENLINK-Demo/**'
       - '.github/workflows/android-debug-apk.yml'
 
 permissions:
@@ -24,19 +24,16 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Verify imported Android project
+      - name: Verify imported Android MVP
         shell: bash
         run: |
           set -euo pipefail
-          PROJECT="android/P2.2-H"
-          test -f "$PROJECT/settings.gradle.kts" || {
-            echo "::error::Source missing: $PROJECT/settings.gradle.kts. Import the complete P2.2-H project before building."
-            exit 1
-          }
+          PROJECT="android/OPENLINK-Demo"
+          test -f "$PROJECT/settings.gradle.kts"
           test -f "$PROJECT/app/build.gradle.kts"
           test -f "$PROJECT/app/src/main/AndroidManifest.xml"
           test -f "$PROJECT/app/src/main/java/com/openlinkrf/mobile/MainActivity.kt"
-          echo "Android project structure verified."
+          echo "Standalone diagnostic MVP structure verified."
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -58,24 +55,24 @@ jobs:
           gradle-version: '8.9'
 
       - name: Run unit tests and build debug APK
-        working-directory: android/P2.2-H
+        working-directory: android/OPENLINK-Demo
         run: |
           gradle --no-daemon clean testDebugUnitTest assembleDebug
 
-      - name: Verify APK exists
+      - name: Verify APK and calculate checksum
         shell: bash
         run: |
           set -euo pipefail
-          APK="android/P2.2-H/app/build/outputs/apk/debug/app-debug.apk"
+          APK="android/OPENLINK-Demo/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
-          sha256sum "$APK" | tee android/P2.2-H/app/build/outputs/apk/debug/SHA256SUMS.txt
+          sha256sum "$APK" | tee android/OPENLINK-Demo/app/build/outputs/apk/debug/SHA256SUMS.txt
 
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
           name: OPENLINK-RF-Mobile-debug-${{ github.run_number }}
           path: |
-            android/P2.2-H/app/build/outputs/apk/debug/app-debug.apk
-            android/P2.2-H/app/build/outputs/apk/debug/SHA256SUMS.txt
+            android/OPENLINK-Demo/app/build/outputs/apk/debug/app-debug.apk
+            android/OPENLINK-Demo/app/build/outputs/apk/debug/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
