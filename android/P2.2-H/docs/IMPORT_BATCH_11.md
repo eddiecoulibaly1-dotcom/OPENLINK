@@ -39,7 +39,7 @@ An initial read-back hash mismatch exposed a copied test-runner syntax typo. It 
 
 - Protocol runner: **12/12 PASS**.
 - New persistent-store runner: **8/8 PASS**.
-- Full archive `scripts/run_all_model_tests.sh`: **200 checks PASS**, script exit successful.
+- Full archive `scripts/run_all_model_tests.sh`: **241 checks PASS**, script exit successful.
 - Batch 10 patched local-content-cache suite: **19/19 PASS** separately.
 - These are Kotlin/JVM model tests, not Android Gradle/JUnit or device tests.
 
