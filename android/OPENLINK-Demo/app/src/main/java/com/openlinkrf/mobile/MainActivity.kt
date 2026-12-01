@@ -149,7 +149,7 @@ class MainActivity : Activity() {
         ))
 
         content.addView(TextView(this).apply {
-            text = "Le test HTTPS envoie une requête légère au point de contrôle connectivitycheck.gstatic.com uniquement après confirmation. Il ne mesure pas le débit et ne transmet aucun contenu personnel."
+            text = "Le test HTTPS envoie une requête légère au point de contrôle connectivitycheck.gstatic.com uniquement après confirmation. Le serveur peut recevoir l'adresse IP publique et les métadonnées de requête usuelles. Aucun contenu personnel n'est envoyé volontairement; le test ne mesure pas le débit."
             textSize = 13f
             setTextColor(0xFF526579.toInt())
             setPadding(0, 16, 0, 0)
@@ -170,7 +170,7 @@ class MainActivity : Activity() {
             .setTitle("Test HTTPS")
             .setMessage(
                 "Après ton accord, OPENLINK enverra une requête HTTPS GET légère vers " +
-                    "connectivitycheck.gstatic.com/generate_204. Aucun contenu personnel n'est envoyé. " +
+                    "connectivitycheck.gstatic.com/generate_204. Aucun contenu personnel n'est envoyé volontairement; le serveur peut recevoir ton IP publique et les métadonnées de requête usuelles. " +
                     "Le test vérifie uniquement l'accès à ce point de contrôle; il ne mesure pas le débit " +
                     "et ne contourne pas un portail captif."
             )
