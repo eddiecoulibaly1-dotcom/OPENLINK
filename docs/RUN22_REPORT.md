@@ -36,6 +36,13 @@ All steps succeeded: checkout, Java 17, Gradle 8.9 and `verifyProxyPolicy`.
 - Full `run_all_model_tests.sh` was attempted again after switching the local invocation to Kotlin language version 2.0, but exceeded the 240-second execution limit. No aggregate test pass is claimed for this run. Run 21's separately recorded 240/240 result remains historical evidence, not a new Run 22 result.
 - `gradle`, Android SDK and ADB are not installed in the local container.
 
+## Import helper re-test in this run
+
+- Ran the exact helper logic against the exact verified 113-file ProxySafe archive in a disposable local Git repository.
+- Result: 113 files imported under `android/P2.2-H/`; a local commit was created at `a338985e65f42740341a0468b1e29c8a96a3cfb5`.
+- Re-ran the helper with the superseded 110-file K2 archive; it rejected the archive with the expected exit code 3.
+- Both tests were local-only (`--skip-push`). This validates archive/hash/count/required-file/overwrite gates, but it is not a commit in the real GitHub repository and does not clear the DNS/binary-transfer blocker.
+
 ## Android platform findings
 
 Fresh Android Developers guidance confirms:
