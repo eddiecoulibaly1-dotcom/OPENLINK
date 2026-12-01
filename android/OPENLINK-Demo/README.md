@@ -1,4 +1,4 @@
-# OPENLINK RF Mobile — Diagnostic MVP 0.3.0
+# OPENLINK RF Mobile — Diagnostic MVP 0.4.0
 
 A minimal Android app that reports the state of the phone's **currently active default network** using public Android connectivity APIs.
 
@@ -27,6 +27,7 @@ The debug APK is created at:
 - Android's Internet capability and validated-network capability
 - Metered / not-metered status, conservatively treating missing information as unknown/metered
 - Cellular roaming status, conservatively showing unknown when Android does not confirm `NET_CAPABILITY_NOT_ROAMING`
+- Android's estimated first-hop downstream/upstream bandwidth, displayed only as an estimate (not a real Internet speed test)
 - Whether the active network is a VPN transport
 - Contextual, conservative recommendations for offline state, captive portals/unvalidated Internet, metered or unknown networks, roaming uncertainty and VPN impact
 - A consent dialog and optional HTTPS reachability check to `connectivitycheck.gstatic.com/generate_204` (8-second timeout; no payload upload; the endpoint can receive the device's public IP and ordinary request metadata; no speed test). Redirects are reported rather than followed, and TLS validation is not bypassed
@@ -44,4 +45,4 @@ This is a diagnostic MVP, not a modem, signal amplifier, Wi-Fi credential manage
 
 ## Validation status
 
-JUnit tests cover the network snapshot model, advice policy and HTTPS response classification. Version 0.1.0 and 0.2.0 builds were verified in GitHub Actions. Version 0.3.0 adds the consented HTTPS probe and must pass fresh CI before its APK is considered delivered. Physical-device install/state testing remains required.
+JUnit tests cover the network snapshot model, advice policy and HTTPS response classification. Version 0.1.0 and 0.2.0 builds were verified in GitHub Actions. Version 0.3.0 introduced the consented HTTPS probe. Version 0.4.0 adds Android's estimated first-hop bandwidth fields; these are not end-to-end measurements and are not used to infer speed or automatically switch networks. Fresh CI and device validation are required for this version. Physical-device install/state testing remains required.
