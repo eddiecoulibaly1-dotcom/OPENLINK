@@ -19,4 +19,4 @@ The launcher is now available on the import branch. Batch 18 adds a pinned Kotli
 
 ## Import ledger
 
-Batch 16 path presence: 56/113. Batch 17 adds one exact archive file: **57/113 (50.4%) path presence**; **56/113 byte-exact archive files**, one source file (the guarded OkHttp adapter) is documented as modified. 56 archive files remain exact-import candidates, and 56 files are not yet present by path.
+Batch 16 path presence: 56/113. Batch 17 adds one exact archive file: **57/113 (50.4%) path presence**; **54/113 byte-exact archive files**; three sources (LocalContentCache.kt, its test runner and the guarded OkHttp adapter) are documented as modified. 56 archive files remain exact-import candidates, and 56 files are not yet present by path.
