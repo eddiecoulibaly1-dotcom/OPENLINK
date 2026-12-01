@@ -22,7 +22,7 @@ fun main() {
         check(DownloadResumeProtocol.parseContentRange(" bytes 0-0/1 ") == ParsedContentRange(0, 0, 1))
     }
     test("Content-Range malformed, overflow and invalid boundaries rejected") {
-        listOf(null, "bytes */500", "bytes 1-0/500", "bytes 0-5/5", "bytes 0-5/*", "bytes 0-5/6x", "bytes 0-5/6/7", "bytes 9223372036854775808-9223372036854775809/9223372036854775810").forEach { check(DownloadResumeProtocol.parseContentRange(it) == null }
+        listOf(null, "bytes */500", "bytes 1-0/500", "bytes 0-5/5", "bytes 0-5/*", "bytes 0-5/6x", "bytes 0-5/6/7", "bytes 9223372036854775808-9223372036854775809/9223372036854775810").forEach { check(DownloadResumeProtocol.parseContentRange(it) == null) }
     }
     test("206 accepted only with matching offset, ETag and segment length") {
         val accepted = DownloadResumeProtocol.validateResponse(100, tag, 206, "bytes 100-199/300", "\"v1\"", 100, 300)
