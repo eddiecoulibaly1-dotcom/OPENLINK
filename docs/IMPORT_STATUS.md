@@ -241,3 +241,11 @@
 - Full P2.2-H Gradle root is incomplete; no full-engine build/APK or live transfer. No main/release/secrets/signing changes.
 
 Next: import remaining archive files in verified small batches; review backup exclusion/retention for signed URLs and local data; verify the new branch CI when a run ID/status is available; then assemble full Gradle project and obtain real-device tests.
+
+
+## Run 34 final status refresh — 2026-12-01
+
+- Branch head observed before this documentation refresh: `1e3327f6ff7260c540fb8ed65bbbe49f3d4f9452`; compare with main: 175 ahead, 2 behind, 103 changed files. Main HEAD `f20f7f3a2fbcee7e21fd0b302c34547e372a8669` remains unchanged.
+- Ledger remains 57/113 archive paths (54 byte-exact; 3 modified: cache source/runner and guarded OkHttp adapter). Batch ledger only, not a complete Git tree census.
+- Local workflow YAML syntax parse: PASS. Kotlin local compiler 1.9.0; model verifier PASS. Workflow pins 2.0.21 but its push-run status is not observable via this connector; no CI success claim.
+- Official Android storage docs: private app-specific files are permission-free and isolated; purgeable cache directories can be removed by the OS. The extracted MainActivity's intended filesDir cache path is not imported/confirmed in the branch. https://developer.android.com/training/data-storage/app-specific
