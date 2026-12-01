@@ -33,7 +33,7 @@ fun main() {
         check(!HotspotValidationRecordRules.isValid(HotspotValidationRecord("site-a", true, false, false, false, "", 1000, "radio"), known, 1000))
     }
     test("too-old observation rejected") {
-        check(!HotspotValidationRecordRules.isValid(HotspotValidationRecord("site-a", true, false, false, false, "", 1000, "wifi"), known, HotspotValidationRecordRules.RETENTION_MS + 2))
+        check(!HotspotValidationRecordRules.isValid(HotspotValidationRecord("site-a", true, false, false, false, "", 1, "wifi"), known, HotspotValidationRecordRules.RETENTION_MS + 2))
     }
     test("notes length bounded") {
         check(!HotspotValidationRecordRules.isValid(HotspotValidationRecord("site-a", true, false, false, false, "", 1000, "wifi", "n".repeat(501)), known, 1000))
