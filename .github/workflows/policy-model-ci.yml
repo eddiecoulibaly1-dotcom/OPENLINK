@@ -1,0 +1,23 @@
+name: Policy model CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  network-access-advisor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: fwilhe2/setup-kotlin@v2.1
+      - name: Compile and run standalone policy tests
+        run: bash scripts/run_network_access_advisor_tests.sh
