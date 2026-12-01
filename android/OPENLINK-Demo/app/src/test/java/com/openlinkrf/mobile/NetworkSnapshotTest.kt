@@ -7,6 +7,18 @@ import org.junit.Test
 
 class NetworkSnapshotTest {
     @Test
+    fun bandwidthEstimateValuesAreNormalizedToPositiveOrUnknown() {
+        val snapshot = NetworkSnapshot.from(
+            hasNetwork = true,
+            wifi = true,
+            estimatedDownstreamKbps = 2_500,
+            estimatedUpstreamKbps = -1
+        )
+        assertEquals(2_500, snapshot.estimatedDownstreamKbps)
+        assertEquals(null, snapshot.estimatedUpstreamKbps)
+    }
+
+    @Test
     fun offlineNetworkHasNoCapabilities() {
         val snapshot = NetworkSnapshot.from(hasNetwork = false)
         assertEquals(NetworkTransport.NONE, snapshot.transport)
