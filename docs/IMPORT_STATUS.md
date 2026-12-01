@@ -80,3 +80,12 @@
 1. Continue Batch 07 with the next cohesive source/test group.
 2. Add imported model policies to a reproducible partial-source verifier.
 3. Keep full-engine CI/APK and phone testing marked blocked until complete source and device access are available.
+
+
+## Run 31 artifact verification correction — 2026-12-01 20:23 UTC
+
+- Run50 artifact ID `15525927682` downloaded.
+- Artifact ZIP SHA-256 independently computed and matched GitHub metadata: `a33484af9430e844549b3d9c8e1764dc586c5444e268c348e2437d6fe446cd62`.
+- Extracted APK size: 2,393,269 bytes. Internal `SHA256SUMS.txt` matched independently computed APK SHA-256: `1a9c0a5208ebb62c56b43c5722f676f81d7325f5416748a71a569c43011cc550`.
+- APK ZIP integrity test passed. This is a fresh Run50 artifact of app version 0.4.0, not a feature/version bump.
+- Physical phone install remains untested; no device/ADB available.
