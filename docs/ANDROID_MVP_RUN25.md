@@ -39,10 +39,21 @@ A local Kotlin 2.0 harness exercising the recommendation scenarios passed 7/7. I
 Run `46708412315` for head `51b2cac03be90d19022c64432eeee19ff5866e25`:
 - project-detection job passed;
 - SDK setup and Gradle 8.9 setup passed;
-- `testDebugUnitTest assembleDebug` was still in progress at the time of this report;
-- no new artifact had yet been listed.
+- `testDebugUnitTest assembleDebug`: PASS;
+- APK verification/checksum: PASS;
+- artifact upload: PASS.
 
-The final test/build/checksum/upload outcome must be checked after this report.
+Completed Run 29 artifact:
+- Artifact ID: `15519382473`.
+- Name: `OPENLINK-RF-Mobile-diagnostic-debug-apk`.
+- Artifact ZIP SHA-256: `6064f6f55f70ba9c25804077345f494d22255f29df926e2c95bb20cb89ed7c06`.
+- Artifact expires: 2026-12-31T17:55:24Z.
+- Extracted APK: 2,379,157 bytes.
+- APK SHA-256 (verified against artifact checksum): `d63e231abb8cfe1defed7ceceb39eba1ef3ea796d04ae858de16f93bd333c394`.
+- APK archive inspection found AndroidManifest.xml, DEX files and resources.arsc.
+- This build was downloaded from the GitHub Actions artifact, checksum verified, and copied to the working runtime as `/mnt/data/OPENLINK_RF_Mobile_0.2.0.apk`.
+
+
 
 ## Fresh Android guidance reviewed
 
