@@ -173,3 +173,27 @@
 1. Continue next exact-source batch after reviewing downloader/worker transfer behavior and safe constraints.
 2. Add signed-URL metadata privacy protection and concurrency/disk cleanup integration follow-ups before release.
 3. Complete 113-file import, full Android Gradle CI/APK and real-device acceptance remain P0.
+
+
+## Run 34 continued — Batch 12 daily-budget and file-index import
+
+- Batch 12 imported four exact archive files: daily-budget model/store, combined model+file-manager runner, and `DownloadedFileManager.kt`. Four additional fake-Preferences test helpers were added outside the ZIP count.
+- Exact archive Git blob hashes were read back and matched. A helper shell output-path mismatch was caught, corrected and hash-verified.
+- Tests: daily-budget model + file-manager **30/30 PASS**; fake SharedPreferences store harness **15/15 PASS before the next fix**.
+- Archive progress: 38 -> **42/113 (37.2%)**, 71 remaining.
+- Review found zero-byte budget charge incorrectly returned true without reservation validation. Batch13 fixes it and adds regression coverage; final store harness **16/16 PASS**.
+- Local budget counts OPENLINK payload bytes, not operator traffic. Defaults 50 MiB/day, max configured 1 GiB, reservations capped 25 MiB. File manager lists only SHA-256-named binaries and cleans resume sidecars.
+- Test harness uses fake preferences; real Android persistence/CI/device validation is not claimed.
+
+## Run 34 continued — Batch 13 zero-charge validation fix
+
+- Removed the zero-delta early return in `DailyDownloadBudgetStore.charge()`, so reservation ID validation now always runs.
+- Added regression: unknown reservation with zero charge rejects; existing reservation with zero charge accepts.
+- Patched source/runner read-back blob hashes match local files. Store harness **16/16 PASS**.
+- No additional archive source files counted; archive progress remains **42/113 (37.2%)**.
+- Full Gradle build and device tests remain blocked by incomplete import and absent device.
+
+### Next
+1. Continue next exact-source batch, prioritizing download engine/worker and platform-specific integration.
+2. Reconcile budget-store commit failures, test real SharedPreferences and add integration serialization.
+3. Finish 113-file import, full Android CI/APK and physical device acceptance remain P0.
