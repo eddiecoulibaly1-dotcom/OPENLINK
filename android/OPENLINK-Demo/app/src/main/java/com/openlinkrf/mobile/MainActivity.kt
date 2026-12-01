@@ -2,11 +2,13 @@ package com.openlinkrf.mobile
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.graphics.Typeface
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Bundle
+import android.provider.Settings
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
@@ -119,6 +121,14 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.WRAP_CONTENT
         ))
 
+        content.addView(Button(this).apply {
+            text = "Choisir un réseau dans Android"
+            setOnClickListener { openInternetPanel() }
+        }, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+
         content.addView(TextView(this).apply {
             text = "OPENLINK analyse uniquement les réseaux auxquels ton téléphone a déjà accès. L'application ne crée pas d'accès Internet et ne contourne aucune protection."
             textSize = 13f
@@ -127,6 +137,17 @@ class MainActivity : Activity() {
         })
 
         setContentView(ScrollView(this).apply { addView(content) })
+    }
+
+    private fun openInternetPanel() {
+        val internetPanel = Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)
+        runCatching {
+            startActivity(internetPanel)
+        }.onFailure {
+            runCatching {
+                startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+            }
+        }
     }
 
     private fun refresh() {
