@@ -9,7 +9,7 @@ import java.net.SocketAddress
 import java.net.URI
 import java.util.concurrent.TimeUnit
 
-interface Dns { fun lookup(hostname: String): List<InetAddress }
+interface Dns { fun lookup(hostname: String): List<InetAddress> }
 enum class Protocol { HTTP_1_1 }
 class CookieJar { companion object { val NO_COOKIES = CookieJar() } }
 class ConnectionPool(val maxIdleConnections: Int, val keepAliveDuration: Long, val timeUnit: TimeUnit)
