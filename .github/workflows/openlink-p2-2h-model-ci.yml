@@ -39,6 +39,12 @@ jobs:
           set -euo pipefail
           kotlinc -version 2>&1 | tee "$RUNNER_TEMP/kotlin-version.txt"
           grep -F '2.0.21' "$RUNNER_TEMP/kotlin-version.txt"
+      - name: Validate shell scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          find android/P2.2-H/scripts -type f -name '*.sh' -print0 |
+            xargs -0 -n1 bash -n
       - name: Run combined model and policy suite
         working-directory: android/P2.2-H
         run: bash scripts/run_all_model_tests.sh
