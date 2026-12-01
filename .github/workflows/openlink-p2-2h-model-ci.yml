@@ -33,7 +33,12 @@ jobs:
           source "$HOME/.sdkman/bin/sdkman-init.sh"
           sdk install kotlin 2.0.21
           echo "$HOME/.sdkman/candidates/kotlin/2.0.21/bin" >> "$GITHUB_PATH"
-          kotlinc -version
+      - name: Verify Kotlin compiler pin
+        shell: bash
+        run: |
+          set -euo pipefail
+          kotlinc -version 2>&1 | tee "$RUNNER_TEMP/kotlin-version.txt"
+          grep -F '2.0.21' "$RUNNER_TEMP/kotlin-version.txt"
       - name: Run combined model and policy suite
         working-directory: android/P2.2-H
         run: bash scripts/run_all_model_tests.sh
