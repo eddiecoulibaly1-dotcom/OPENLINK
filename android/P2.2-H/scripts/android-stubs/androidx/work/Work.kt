@@ -42,7 +42,7 @@ class OneTimeWorkRequest(val id: UUID = UUID.randomUUID()) {
 }
 fun <T> OneTimeWorkRequestBuilder() = OneTimeWorkRequest.Builder<T>()
 
-open class Worker(val context: Context, parameters: WorkerParameters) {
+abstract class Worker(val context: Context, parameters: WorkerParameters) {
     val applicationContext: Context = context
     val inputData: Data = Data()
     val id: UUID = UUID.randomUUID()
