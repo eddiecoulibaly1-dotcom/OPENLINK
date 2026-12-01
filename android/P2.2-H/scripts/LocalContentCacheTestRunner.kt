@@ -72,6 +72,14 @@ fun main() {
         c.pin(id, true)
         check(c.pruneExpired(1101) == 0 && c.read(id, 1101) == "text")
     }
+    test("expired unpinned item cannot be rescued by pinning") {
+        val dir = tempDir("pin-expired")
+        val c = LocalContentCache(dir, ttlMs = 100, clock = { 1101L })
+        val id = c.save("A", "text", 1000).id!!
+        check(!c.pin(id, true))
+        check(c.read(id, 1101) == null && c.stats().entries == 0)
+        check(!File(dir, "$id.txt").exists())
+    }
     test("oversized entry rejected") {
         val c = LocalContentCache(tempDir("large"), maxBytes = 5, maxEntryBytes = 5, clock = { 1000L })
         check(c.save("A", "123456", 1000).status == CacheSaveStatus.TOO_LARGE)
