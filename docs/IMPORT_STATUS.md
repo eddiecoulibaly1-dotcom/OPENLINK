@@ -157,3 +157,19 @@
 1. Continue the next exact-source batch, preferably download resume protocol/store, after review.
 2. Review local cache concurrency and orphan cleanup before Android integration.
 3. Complete source import, full Android build and physical-device validation remain P0.
+
+
+## Run 34 continued — Batch 11 download resume
+
+- Batch 11 imported four exact archive files: `DownloadResumeProtocol.kt`, `DownloadResumeStore.kt`, protocol runner and shell script. Two additional store test helpers were added outside the source archive.
+- Final read-back Git blob hashes match all four archive files. An initial runner syntax-copy typo was detected by hash mismatch, corrected, and verified exact before acceptance.
+- Validation: resume protocol **12/12 PASS**; persistent metadata store **8/8 PASS**; full archive `run_all_model_tests.sh` exited successfully with **200 model checks PASS**; Batch10 patched cache suite separately **19/19 PASS**.
+- Import count advances from 34 to **38/113 (33.6%)**, 75 remaining. The complete Gradle project remains absent/incomplete.
+- Resume rules require strong ETag, exact Content-Range/offset, matching content length and hard cap; 200/416 restart safely, changed/weak validators reject append.
+- Privacy review: resume metadata stores full source/effective URL strings including query tokens. App-private storage limits exposure, but signed URL data should be excluded from backup and encrypted or retained minimally before release.
+- Diagnostic Run50 remains the last verified APK CI; no full-engine build or phone test.
+
+### Next
+1. Continue next exact-source batch after reviewing downloader/worker transfer behavior and safe constraints.
+2. Add signed-URL metadata privacy protection and concurrency/disk cleanup integration follow-ups before release.
+3. Complete 113-file import, full Android Gradle CI/APK and real-device acceptance remain P0.
