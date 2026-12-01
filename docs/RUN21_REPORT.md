@@ -7,7 +7,7 @@ A review of the P2.2-D HTTP adapter found that explicitly setting `Proxy.NO_PROX
 Correction:
 - Added pure Kotlin `SystemProxyPolicy`.
 - The adapter consults Android's default `ProxySelector` for each URL.
-- Direct DNS-pinned transport is allowed only when the selector explicitly returns `Proxy.NO_PROXY`.
+- Direct DNS-pinned transport is allowed only when the selector explicitly returns `Proxy.NO_PROXY`; if no selector is available, OPENLINK now also fails closed rather than assuming a direct route.
 - HTTP/SOCKS proxy routes, mixed direct/proxy routes, empty route lists and selector errors fail closed. OPENLINK does not silently route around the configured proxy and does not weaken DNS pinning by delegating resolution to an untrusted proxy.
 - Removed the explicit `.proxy(Proxy.NO_PROXY)` override.
 - The adapter forwards `connectFailed` notifications to the platform selector.
@@ -25,8 +25,8 @@ The Android API reference defines `ProxySelector.getDefault()` as the system-wid
 
 ## Proxy-safe source archive
 - File: `OPENLINK_RF_Mobile_P2_2_H_UIDT_Policy_ProxySafe.zip`
-- 113 regular files; ZIP integrity check passed.
-- SHA-256: `8d243e7e4779bffc1d7aa256e5d0284937a281ea0435956fdabf9286e0b1298d`.
+- 113 regular files; ZIP integrity check passed. The missing-selector case is included in the 7 fail-closed regression tests.
+- SHA-256: `87eafc420846308fadc11e1aa26c6a80f3ca60f13b1552948ecebcfc49de2f6a`.
 - The source import helper now accepts only this Run 21 archive and requires 113 files plus the proxy policy and tests. Older 110-file archives are deliberately rejected because they contain the previous explicit NO_PROXY transport.
 - Helper test in a disposable local Git repository: exactly 113 files imported and committed locally. The helper also correctly rejected the old K2 archive with exit code 3. Both tests used local-only repositories and `--skip-push`; no GitHub push is claimed.
 
