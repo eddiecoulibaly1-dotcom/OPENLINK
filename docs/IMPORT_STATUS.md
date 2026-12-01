@@ -6,7 +6,7 @@
 - Archive SHA-256: `d02d0258d91652aaa8d7bd82902a2ba5be550a363980224610a8a4f4e35b11ff`
 - Archive contains 113 source/document/script files (142 entries including directory records).
 - Previous P2.2-H archive SHA-256: `d70cdae0f27d786a9ba58a9672afbc78f972529228e11dabcbbb0adbf22f3049` (110 files).
-- **Full source import remains pending.** The GitHub connector supports text-file commits but no bulk upload of a local archive. Container networking also cannot resolve github.com for a direct git push.
+- A small P2.2-I scheduler-policy module, focused test runner and research note have been committed under `prototype/p2.2-i/` (partial import, not the full app).\n- **Full source import remains pending.** The GitHub connector supports text-file commits but no bulk upload of a local archive. Container networking also cannot resolve github.com for a direct git push.
 - CI will fail fast with a clear source-missing error until the full source is extracted under `android/P2.2-H/`.
 
 ## Recommended local import
