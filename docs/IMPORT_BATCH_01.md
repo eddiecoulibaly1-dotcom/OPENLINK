@@ -1,0 +1,35 @@
+# Import Batch 01 — TransferSchedulerPolicy (partial source)
+
+Date: 2026-12-01
+
+## Source provenance
+
+The file was extracted from the verified local ProxySafe archive:
+
+- Archive: `OPENLINK_RF_Mobile_P2_2_H_UIDT_Policy_ProxySafe.zip`
+- SHA-256: `87eafc420846308fadc11e1aa26c6a80f3ca60f13b1552948ecebcfc49de2f6a`
+- ZIP integrity: `unzip -t` passed
+- Regular files in archive: 113
+
+## Imported files in this branch
+
+1. `android/P2.2-H/app/src/main/java/com/openlinkrf/mobile/TransferSchedulerPolicy.kt`
+2. `scripts/TransferSchedulerPolicyTestRunner.kt`
+3. `scripts/run_transfer_scheduler_policy_tests.sh`
+
+The scheduler policy is pure Kotlin and chooses UIDT only when all required eligibility conditions are met (API 34+, long-running, user-initiated, app visible at scheduling, validated Internet, estimated size, no roaming, and data policy permits). WorkManager is used for short or fallback transfers. It does not schedule jobs or request network access itself.
+
+## Validation
+
+- The source policy and runner were copied from the archive into a disposable local extraction and run with Kotlin compiler 1.9.0: 12/12 assertions passed.
+- The same three text files have now been committed into the staging branch using GitHub's text-file API.
+- Read-back verification and tree/commit checks are pending.
+- This is **only one partial source batch**, not the full 113-file import and not an Android project build.
+
+## Blocker
+
+The connector can commit UTF-8 text files but cannot upload the local ZIP/binary archive. The container cannot push to GitHub because outbound GitHub DNS/network access is blocked. Importing all remaining files through manually copied text content is not a viable reliable bulk transfer. Full import requires an archive upload route (GitHub Release asset, repository upload, or other authorized accessible file hosting) or direct Git push from a network-enabled workspace.
+
+## Next
+
+Continue small, dependency-aware source batches where possible; preserve the original archive checksum and avoid claiming the Android project is complete until all files, Gradle configuration and tree count are verified.
