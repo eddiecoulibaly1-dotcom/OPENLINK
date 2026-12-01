@@ -1,6 +1,7 @@
 package com.openlinkrf.mobile
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
@@ -19,7 +20,9 @@ class MainActivity : Activity() {
     private lateinit var connectivityManager: ConnectivityManager
     private lateinit var statusView: TextView
     private lateinit var detailsView: TextView
+    private lateinit var probeView: TextView
     private var callbackRegistered = false
+    private var probeRunning = false
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
@@ -113,6 +116,14 @@ class MainActivity : Activity() {
         }
         content.addView(detailsView)
 
+        probeView = TextView(this).apply {
+            text = "Test HTTPS : non effectué"
+            textSize = 14f
+            setTextColor(0xFF526579.toInt())
+            setPadding(0, 8, 0, 16)
+        }
+        content.addView(probeView)
+
         content.addView(Button(this).apply {
             text = "Actualiser le diagnostic"
             setOnClickListener { refresh() }
@@ -129,6 +140,21 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.WRAP_CONTENT
         ))
 
+        content.addView(Button(this).apply {
+            text = "Tester l'accès HTTPS (avec consentement)"
+            setOnClickListener { confirmHttpsProbe() }
+        }, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+
+        content.addView(TextView(this).apply {
+            text = "Le test HTTPS envoie une requête légère au point de contrôle connectivitycheck.gstatic.com uniquement après confirmation. Il ne mesure pas le débit et ne transmet aucun contenu personnel."
+            textSize = 13f
+            setTextColor(0xFF526579.toInt())
+            setPadding(0, 16, 0, 0)
+        })
+
         content.addView(TextView(this).apply {
             text = "OPENLINK analyse uniquement les réseaux auxquels ton téléphone a déjà accès. L'application ne crée pas d'accès Internet et ne contourne aucune protection."
             textSize = 13f
@@ -137,6 +163,34 @@ class MainActivity : Activity() {
         })
 
         setContentView(ScrollView(this).apply { addView(content) })
+    }
+
+    private fun confirmHttpsProbe() {
+        AlertDialog.Builder(this)
+            .setTitle("Test HTTPS")
+            .setMessage(
+                "Après ton accord, OPENLINK enverra une requête HTTPS GET légère vers " +
+                    "connectivitycheck.gstatic.com/generate_204. Aucun contenu personnel n'est envoyé. " +
+                    "Le test vérifie uniquement l'accès à ce point de contrôle; il ne mesure pas le débit " +
+                    "et ne contourne pas un portail captif."
+            )
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Lancer le test") { _, _ -> runHttpsProbe() }
+            .show()
+    }
+
+    private fun runHttpsProbe() {
+        if (probeRunning) return
+        probeRunning = true
+        probeView.text = "Test HTTPS en cours (délai maximum 8 secondes)…"
+        Thread {
+            val result = HttpsConnectivityProbe.runProbe()
+            runOnUiThread {
+                probeRunning = false
+                val code = result.httpCode?.let { " (HTTP $it)" } ?: ""
+                probeView.text = "Test HTTPS : ${result.status}$code\n${result.message}"
+            }
+        }.apply { name = "OPENLINK-Https-Probe"; start() }
     }
 
     private fun openInternetPanel() {
