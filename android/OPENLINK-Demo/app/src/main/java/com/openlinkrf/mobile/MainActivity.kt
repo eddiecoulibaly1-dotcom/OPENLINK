@@ -182,10 +182,14 @@ class MainActivity : Activity() {
         )
 
     private fun render(snapshot: NetworkSnapshot) {
+        val advice = NetworkAdvisor.evaluate(snapshot)
         if (snapshot.transport == NetworkTransport.NONE) {
             statusView.text = "Aucune connexion active"
-            detailsView.text =
-                "État : hors ligne\nActive le Wi-Fi ou les données mobiles, puis actualise."
+            detailsView.text = buildString {
+                appendLine("État : hors ligne")
+                appendLine(advice.title)
+                append(advice.explanation)
+            }
             return
         }
 
