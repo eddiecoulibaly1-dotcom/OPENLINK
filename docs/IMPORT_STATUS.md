@@ -228,3 +228,16 @@
 1. Import pinned OkHttp transport adapter and test harness, then worker/runtime files.
 2. Wire UIDT Android14+ for user-started long transfer, WorkManager short/interrupted transfers, quota/notifications and Android16 limits.
 3. Finish 113-file source import, full CI APK and physical-device validation remain P0.
+
+
+## Run 34 — verified import ledger, model CI and cache hardening (2026-12-01 22:53 UTC)
+
+- Default branch `main` HEAD: `f20f7f3a2fbcee7e21fd0b302c34547e372a8669` (unchanged). Staging branch `import/full-p2-2-h` HEAD: `8cae3f4122c92b60a1d0084e260449a06078eb1c`; compare reports 172 commits ahead, 2 behind, 103 changed files. Branch is not merged.
+- Verified archive: 113 regular files, SHA-256 `87eafc420846308fadc11e1aa26c6a80f3ca60f13b1552948ecebcfc49de2f6a`. Batch ledger: 57/113 paths present (50.4%), 54 byte-exact archive files; 3 modified files are LocalContentCache source/test and guarded OkHttp adapter. Ledger is cumulative, not a full tree census.
+- Batch16 records Worker exact source plus modified guarded OkHttp adapter and its 7-case test harness. Batch17 imports the exact archive combined model-test launcher. Batch18 adds a JDK17/Kotlin2.0.21 CI workflow. Batch19 hardens cache TTL on index-write failure.
+- Local extracted-source `scripts/verify_source.sh`: PASS — combined Kotlin model suite 222 checks; Python invariants; WorkManager/transport stub compilation; MainActivity parser. Cache regression runner separately: 20/20 PASS. The local cache patch copy is not hash-identical to branch read-back, so this is behavioral evidence only.
+- New push workflow exists at `.github/workflows/openlink-p2-2h-model-ci.yml`; CI run status cannot be enumerated by the connector for push events, and combined status is empty. Workflow execution is not claimed.
+- Diagnostic PR #5 remains open/draft/unmerged. Run50 46719532862 succeeded for MVP 0.4.0, APK SHA-256 `1a9c0a5208ebb62c56b43c5722f676f81d7325f5416748a71a569c43011cc550`. Physical Android install and live network tests remain pending.
+- Full P2.2-H Gradle root is incomplete; no full-engine build/APK or live transfer. No main/release/secrets/signing changes.
+
+Next: import remaining archive files in verified small batches; review backup exclusion/retention for signed URLs and local data; verify the new branch CI when a run ID/status is available; then assemble full Gradle project and obtain real-device tests.
