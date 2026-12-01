@@ -22,6 +22,8 @@ The scheduler policy is pure Kotlin and chooses UIDT only when all required elig
 ## Validation
 
 - The source policy and runner were copied from the archive into a disposable local extraction and run with Kotlin compiler 1.9.0: 12/12 assertions passed.
+- Git blob SHA-1s of the imported policy and test runner match the archive source byte-for-byte (policy `1cd384e77130c051c8e49641a44fabd8e8209a6e`; runner `d31c4f253d5f3848e1c0ad5f068e2fe1f2510314`).
+- The imported repo-root script was reproduced in a temporary local staging tree and executed against those exact archive sources: 12/12 assertions passed.
 - The same three text files have now been committed into the staging branch using GitHub's text-file API.
 - GitHub read-back verification passed for all three imported files. Verified blob SHAs: policy `1cd384e77130c051c8e49641a44fabd8e8209a6e`, runner `d31c4f253d5f3848e1c0ad5f068e2fe1f2510314`, script `d6a316c4a738fbd13da5b1324ff5a07460de47c2`.
 - Batch commit: `cfbce40af1bfa58f13a2174f30f4c91476402a89`; status documentation follow-up commits are also on the staging branch. This is **only one partial source batch**, not the full 113-file import and not an Android project build.
