@@ -51,3 +51,10 @@ The partial import now contains **23/113 files**. Batch 06 adds the conservative
 ### Run 31 — verified Run50 APK artifact
 
 Downloaded and re-verified the Run50 artifact: ZIP digest `a33484af9430e844549b3d9c8e1764dc586c5444e268c348e2437d6fe446cd62`; extracted APK 2,393,269 bytes, internal checksum matches `1a9c0a5208ebb62c56b43c5722f676f81d7325f5416748a71a569c43011cc550`, APK archive integrity PASS. This remains diagnostic app version 0.4.0. No physical-device validation.
+
+
+## Run 34 progress — P2.2-H import and test evidence
+
+- Import ledger: 57/113 archive paths present (54 exact, 3 modified); see [Batch 16](android/P2.2-H/docs/IMPORT_BATCH_16.md), [Batch 17](android/P2.2-H/docs/IMPORT_BATCH_17.md), [Batch 18](android/P2.2-H/docs/IMPORT_BATCH_18.md), [Batch 19](android/P2.2-H/docs/IMPORT_BATCH_19.md).
+- Local archive verifier PASS: 222 Kotlin/JVM model checks, Python invariants, WorkManager/transport stubs and MainActivity parser. Cache regression suite: 20/20 PASS.
+- Branch CI workflow added, but push-run status cannot be verified through the connector. Full Gradle engine build and phone validation remain pending.
