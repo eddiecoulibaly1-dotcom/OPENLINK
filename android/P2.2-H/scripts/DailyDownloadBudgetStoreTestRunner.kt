@@ -21,6 +21,7 @@ fun main() {
     test("charge beyond reservation rejected") { check(!store.charge("a", 3501)) }
     test("negative charge rejected") { check(!store.charge("a", -1)) }
     test("unknown reservation charge rejected") { check(!store.charge("missing", 1)) }
+    test("zero-byte charge still validates reservation ID") { check(!store.charge("missing", 0) && store.charge("a", 0)) }
     test("configure below active reservation rejected") { check(!store.configureLimit(2000)) }
     test("release keeps consumed payload bytes") { store.release("a"); check(store.snapshot().consumedBytes == 2500L && store.reservationRemaining("a") == 0L) }
     test("released reservation permits remaining capacity") { check(store.reserve("c", 3500) && store.snapshot().remainingBytes == 0L) }
