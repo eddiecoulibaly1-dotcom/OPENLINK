@@ -46,3 +46,8 @@ Import is now **19/113** files. Batch 05 adds a local diagnostic-history model a
 ### Run 31 progress — Batch 06
 
 The partial import now contains **23/113 files**. Batch 06 adds the conservative `DataOptimizer` advice model, six JUnit cases, a standalone runner and script. Local source runner: **7/7 PASS**. Source and test blobs were read-back verified against the archive. This module recommends data-saving behavior only; it does not alter Android settings or initiate transfers. Full Gradle engine and physical-device validation remain pending.
+
+
+### Run 31 — verified Run50 APK artifact
+
+Downloaded and re-verified the Run50 artifact: ZIP digest `a33484af9430e844549b3d9c8e1764dc586c5444e268c348e2437d6fe446cd62`; extracted APK 2,393,269 bytes, internal checksum matches `1a9c0a5208ebb62c56b43c5722f676f81d7325f5416748a71a569c43011cc550`, APK archive integrity PASS. This remains diagnostic app version 0.4.0. No physical-device validation.
