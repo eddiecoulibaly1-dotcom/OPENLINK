@@ -1,0 +1,195 @@
+package com.openlinkrf.mobile
+
+import android.app.Activity
+import android.content.Context
+import android.graphics.Typeface
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.os.Bundle
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+
+class MainActivity : Activity() {
+    private lateinit var connectivityManager: ConnectivityManager
+    private lateinit var statusView: TextView
+    private lateinit var detailsView: TextView
+    private var callbackRegistered = false
+
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) = refresh()
+        override fun onLost(network: Network) = refresh()
+        override fun onCapabilitiesChanged(
+            network: Network,
+            networkCapabilities: NetworkCapabilities
+        ) = refresh()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        connectivityManager =
+            getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        buildInterface()
+        refresh()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (!callbackRegistered) {
+            runCatching {
+                connectivityManager.registerDefaultNetworkCallback(networkCallback)
+                callbackRegistered = true
+            }
+        }
+        refresh()
+    }
+
+    override fun onStop() {
+        if (callbackRegistered) {
+            runCatching {
+                connectivityManager.unregisterNetworkCallback(networkCallback)
+            }
+            callbackRegistered = false
+        }
+        super.onStop()
+    }
+
+    private fun buildInterface() {
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(28, 32, 28, 28)
+            setBackgroundColor(0xFFF3F6FA.toInt())
+        }
+
+        content.addView(TextView(this).apply {
+            text = "OPENLINK RF"
+            textSize = 28f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(0xFF12304A.toInt())
+        })
+
+        content.addView(TextView(this).apply {
+            text = "Diagnostic de connectivité"
+            textSize = 15f
+            setTextColor(0xFF526579.toInt())
+            setPadding(0, 4, 0, 24)
+        })
+
+        statusView = TextView(this).apply {
+            textSize = 20f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(0xFF12304A.toInt())
+            setPadding(0, 12, 0, 12)
+        }
+        content.addView(statusView)
+
+        detailsView = TextView(this).apply {
+            textSize = 15f
+            setTextColor(0xFF263746.toInt())
+            setPadding(0, 8, 0, 20)
+        }
+        content.addView(detailsView)
+
+        content.addView(Button(this).apply {
+            text = "Actualiser le diagnostic"
+            setOnClickListener { refresh() }
+        }, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+
+        content.addView(TextView(this).apply {
+            text = "OPENLINK analyse uniquement les réseaux auxquels ton téléphone a déjà accès. L'application ne crée pas d'accès Internet et ne contourne aucune protection."
+            textSize = 13f
+            setTextColor(0xFF526579.toInt())
+            setPadding(0, 24, 0, 0)
+        })
+
+        setContentView(ScrollView(this).apply { addView(content) })
+    }
+
+    private fun refresh() {
+        val network = connectivityManager.activeNetwork
+        val capabilities = network?.let {
+            connectivityManager.getNetworkCapabilities(it)
+        }
+
+        val snapshot = if (capabilities == null) {
+            NetworkSnapshot.from(hasNetwork = false)
+        } else {
+            NetworkSnapshot.from(
+                hasNetwork = true,
+                wifi = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),
+                cellular = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR),
+                ethernet = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET),
+                hasInternetCapability = capabilities.hasCapability(
+                    NetworkCapabilities.NET_CAPABILITY_INTERNET
+                ),
+                validated = capabilities.hasCapability(
+                    NetworkCapabilities.NET_CAPABILITY_VALIDATED
+                ),
+                notMetered = capabilities.hasCapability(
+                    NetworkCapabilities.NET_CAPABILITY_NOT_METERED
+                ),
+                notRoaming = capabilities.hasCapability(
+                    NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING
+                ),
+                vpn = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+            )
+        }
+
+        runOnUiThread { render(snapshot) }
+    }
+
+    private fun render(snapshot: NetworkSnapshot) {
+        if (snapshot.transport == NetworkTransport.NONE) {
+            statusView.text = "Aucune connexion active"
+            detailsView.text =
+                "État : hors ligne\nActive le Wi-Fi ou les données mobiles, puis actualise."
+            return
+        }
+
+        statusView.text = if (snapshot.validated) {
+            "Connexion Internet validée"
+        } else {
+            "Internet non confirmé"
+        }
+
+        val transportLabel = when (snapshot.transport) {
+            NetworkTransport.WIFI -> "Wi-Fi"
+            NetworkTransport.CELLULAR -> "Réseau mobile"
+            NetworkTransport.ETHERNET -> "Ethernet"
+            NetworkTransport.OTHER -> "Autre"
+            NetworkTransport.NONE -> "Aucun"
+        }
+        val roamingLabel = when (snapshot.roaming) {
+            RoamingState.NOT_APPLICABLE -> "Non applicable"
+            RoamingState.NOT_ROAMING -> "Non"
+            RoamingState.ROAMING_OR_UNKNOWN -> "Oui ou état non confirmé"
+        }
+
+        detailsView.text = buildString {
+            appendLine("Transport : $transportLabel")
+            appendLine("Capacité Internet : ${yesNo(snapshot.hasInternetCapability)}")
+            appendLine("Validation Android : ${yesNo(snapshot.validated)}")
+            appendLine(
+                "Réseau mesuré ou statut inconnu : ${yesNo(snapshot.meteredOrUnknown)}"
+            )
+            appendLine("Itinérance mobile : $roamingLabel")
+            appendLine("VPN détecté : ${yesNo(snapshot.vpnActive)}")
+            appendLine()
+            append(
+                if (snapshot.validated) {
+                    "Conseil : Android confirme l'accès Internet sur ce réseau."
+                } else {
+                    "Conseil : vérifie le portail captif, le signal et les paramètres de ton opérateur."
+                }
+            )
+        }
+    }
+
+    private fun yesNo(value: Boolean): String = if (value) "Oui" else "Non"
+}
