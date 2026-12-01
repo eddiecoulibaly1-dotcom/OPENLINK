@@ -14,6 +14,7 @@ Project: `android/OPENLINK-Demo/`
 - Active default network observation with `ConnectivityManager`
 - Transport, INTERNET, VALIDATED, NOT_METERED, NOT_ROAMING and VPN reporting from `NetworkCapabilities`
 - Network callback registered in Activity `onStart`, removed in `onStop`
+- Callback consumes the `NetworkCapabilities` object supplied to `onCapabilitiesChanged`, avoiding a synchronous re-query race immediately after `onAvailable`
 - No Wi-Fi scan, location, INTERNET, or other unnecessary permissions
 - No forced network selection, captive-portal bypass or access-control circumvention
 
@@ -42,10 +43,14 @@ https://github.com/eddiecoulibaly1-dotcom/OPENLINK/pull/5
 
 ## Not yet verified
 
-- No GitHub Actions run or check result was returned by the available run/status query at the time of this report.
+- The main-branch Android CI workflow was updated to detect the full engine and standalone MVP independently. The PR head has been updated after that workflow change; the available connector still returns no associated workflow run or commit status, so CI completion remains unverified.
 - The local container has JDK 21 and Kotlin compiler, but no Gradle, Android SDK, sdkmanager or ADB.
 - No APK has been built, downloaded, checksum-verified or installed.
 - No physical Android phone test has occurred.
+
+## Additional review note
+
+Android's current network-state guidance warns against synchronously querying a newly available network from inside the callback because of a race. The app was adjusted to use the capabilities delivered by `onCapabilitiesChanged` for live updates; synchronous `activeNetwork` inspection is limited to initial/manual refresh outside callback handling.
 
 ## Acceptance gates
 
