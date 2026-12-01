@@ -1,18 +1,19 @@
 # GitHub source import — status (2026-12-01, Run 27)
 
 - Repository: https://github.com/eddiecoulibaly1-dotcom/OPENLINK
-- Default branch: `main`; full engine is not present on main.
-- Staging branch: `import/full-p2-2-h`, latest verified commit `f4739d2a5aa2064905eb58d7d22ad611dbc90a0a`. The full project directory `android/P2.2-H/` is still incomplete; it does not yet have the root settings/Gradle files.
+- Default branch: `main`, verified HEAD `f20f7f3a2fbcee7e21fd0b302c34547e372a8669`; main still does not contain the Android MVP/full engine (MVP is in draft PR #5).
+- Staging branch: `import/full-p2-2-h`, latest verified commit at this report: `f5b96784c0098c8b6f3ddf708a71e1da17497a95`. The full project directory `android/P2.2-H/` is incomplete and lacks root settings/Gradle files.
 - Preferred source bundle: `OPENLINK_RF_Mobile_P2_2_H_UIDT_Policy_ProxySafe.zip`, 113 regular files, ZIP integrity verified, 432,419 uncompressed bytes, SHA-256 `87eafc420846308fadc11e1aa26c6a80f3ca60f13b1552948ecebcfc49de2f6a`.
-- Run 27 partial batches 01 and 02 committed and read-back/source-hash verified (6 text files total, not the full source): Batch 01 scheduler policy; Batch 02 download/data policy. Batch 02 has 28/28 isolated assertions pass. `TransferSchedulerPolicy.kt`, test runner, and standalone test script. This is only 6 of 113 files; no full import claim.
-- Batch 01 policy validates scheduler routing (UIDT eligibility on Android 14+ only when long-running, user-initiated and app visible at schedule; otherwise WorkManager fallback or defer) and respects validated network, metered/Data Saver, roaming and size requirements. It does not schedule or control the network.
-- Local Kotlin validation for Batch 01: 12/12 assertions passed.
-- Full archive `verify_source.sh` from extracted source passed static checks, model runners, Worker stub compilation and MainActivity parser. Reported model cases total 240 in this cycle. This is local source/model validation, not Android Gradle CI.
-- The GitHub connector supports committing UTF-8 text but cannot upload the local ZIP. The container has no outbound GitHub DNS/network for direct push. A complete manual text import of 113 files is not feasible in this execution environment. Import status remains blocked pending a legitimate archive transfer or push-capable workspace.
-- APK MVP PR #5 remains draft. v0.3.0 CI run 38 verified; v0.4.0 changes are pending run 47. No physical phone/ADB validation.
+- Partial import: 6 text files in two coherent batches, read-back verified. Batch 01 = scheduler policy/runner/script (12/12 checks); Batch 02 = download policy/runner/script (28/28 checks). Source and runners match archive Git blob hashes byte-for-byte. See `docs/IMPORT_BATCH_01.md` and `docs/IMPORT_BATCH_02.md`. This is 6/113 files only.
+- Batch 01 scheduler policy routes eligible long user-initiated visible Android14+ transfers to UIDT; otherwise WorkManager or defer. It respects validated network, metered/Data Saver, roaming and size; no scheduling/network switching code.
+- Batch 02 download policy enforces validated network, Wi-Fi-only/metered permission, Data Saver, roaming, size limits, daily budget, battery/storage and conditional-cache policy. It does not perform actual transfers.
+- Extracted archive `verify_source.sh`: PASS; static checks, model runners, Worker stub compilation and MainActivity parser passed. Reported model cases: 240. This is local source/model validation, not Android Gradle CI.
+- GitHub text connector cannot upload the local ZIP; container cannot resolve GitHub for direct push. Full import remains blocked pending authorized archive transfer or push-capable environment.
+- Android MVP PR #5 is open/draft/unmerged. Version 0.4.0 CI Run 47 `46718681055` passed tests, assembleDebug, checksum and upload. APK was downloaded and verified (2,393,269 bytes; SHA-256 `7cef7ebcd1b1bd938bbd5a54a8a08c07d3c103b9244f9d60e9a37a5914d540d4`). Full-engine CI job skipped.
+- No physical phone or ADB is available; installation and live network testing remain unverified.
 
 ## Next
-1. Read-back verify Batch 01 files and commit/tree.
-2. Continue source batches only when a dependency-coherent subset can be tested.
-3. Obtain archive transfer path for full source; then run Android CI (JDK17, SDK35, Gradle8.9, tests, assembleDebug).
-4. Continue device testing plan and safe optimization features in PR #5.
+1. Find a legitimate archive upload/direct-push route; import all remaining 107 files and verify 113-file tree/commit.
+2. Build/test the complete Android project using JDK17, SDK35, Gradle8.9; fix failures.
+3. APK verification and physical device acceptance tests.
+4. Continue safe, independent diagnostic UX and data-saving work in PR #5.
