@@ -1,4 +1,4 @@
-# OPENLINK RF Mobile — Diagnostic MVP 0.1.0
+# OPENLINK RF Mobile — Diagnostic MVP 0.2.0
 
 A minimal Android app that reports the state of the phone's **currently active default network** using public Android connectivity APIs.
 
@@ -28,6 +28,8 @@ The debug APK is created at:
 - Metered / not-metered status, conservatively treating missing information as unknown/metered
 - Cellular roaming status, conservatively showing unknown when Android does not confirm `NET_CAPABILITY_NOT_ROAMING`
 - Whether the active network is a VPN transport
+- Contextual, conservative recommendations for offline state, captive portals/unvalidated Internet, metered or unknown networks, roaming uncertainty and VPN impact
+- A user-mediated Android Internet settings panel to select networks; no automatic switching
 
 The app registers a default-network callback while its Activity is started and unregisters it when stopped.
 
@@ -41,4 +43,4 @@ This is a diagnostic MVP, not a modem, signal amplifier, Wi-Fi credential manage
 
 ## Validation status
 
-Unit tests cover the pure network snapshot model. A successful GitHub Actions build and a physical-device install test are required before this APK is considered delivered.
+JUnit tests cover the network snapshot model and the recommendation policy. Version 0.1.0 had a verified Debug build (Run 23); version 0.2.0 adds advice/tests and must pass a fresh CI build before its APK is considered delivered. A physical-device install/state test is still required.
