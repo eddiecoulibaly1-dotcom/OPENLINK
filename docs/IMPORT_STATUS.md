@@ -17,3 +17,19 @@
 2. Build/test the complete Android project using JDK17, SDK35, Gradle8.9; fix failures.
 3. APK verification and physical device acceptance tests.
 4. Continue safe, independent diagnostic UX and data-saving work in PR #5.
+
+
+## Run 28 update — 2026-12-01 19:54 UTC
+
+- Verified `main` HEAD: `f20f7f3a2fbcee7e21fd0b302c34547e372a8669`; the Android MVP remains in open draft PR #5 and is not merged.
+- PR #5 head remains `8b90e5fedafe250d342c1274620229d136f073c2`. Android CI Run 50 `46719532862` succeeded for the diagnostic MVP: detect-projects and build-diagnostic-mvp succeeded; build-full-engine skipped because the full project is not present. JDK17, SDK35/build-tools35.0.0, Gradle8.9, tests, assembleDebug, checksum, artifact upload all succeeded. Run50 artifact ID `15525927682`, ZIP digest `a33484af9430e844549b3d9c8e1764dc586c5444e268c348e2437d6fe446cd62`, expires 2026-12-31 18:53 UTC. This cycle did not download or re-verify the APK inside that artifact.
+- Batch 03 added 6 source/test files: CallConnectivityAdvisor, NetworkScore, their standalone runners and JUnit test sources. The Git blob SHA for each source/test file was read back from GitHub and matched the original archive exactly, including trailing newline. Standalone JVM tests: 4/4 call-advisor and 3/3 score cases pass.
+- Import total now: 12 of 113 archive files (3 files in Batch01, 3 in Batch02, 6 in Batch03). The full Android engine still lacks Gradle root/settings and many sources; do not treat it as buildable.
+- Batch03 commit sequence ended at `7c9f3c013d23fae3d27de2564804a3f855a2ac55` for the last JUnit file; report commit `e52f3d7da6e7346eed123d2575f870cbf6a140f2`.
+- The verified source archive remains accessible in this automation container (verified SHA-256 `87eafc420846308fadc11e1aa26c6a80f3ca60f13b1552948ecebcfc49de2f6a`). However, GitHub direct push is still blocked by outbound DNS/network in the container, and GitHub connector cannot upload a binary archive. Import proceeds through small text-file batches only.
+
+### Next tasks
+1. Batch 04: import NetworkDiagnostic source, test runner and JUnit tests; compare Git blob hashes to archive and run the standalone harness.
+2. Continue model/utility batches and keep an accurate 113-file ledger.
+3. Resolve an authorized direct archive upload/push route; until then no full import or full-engine CI.
+4. Physical phone install/validation remains blocked by lack of ADB/device.
