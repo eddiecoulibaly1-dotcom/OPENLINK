@@ -72,7 +72,8 @@ fun main() {
         check(store.list(1000 + HotspotValidationRecordRules.RETENTION_MS + 1).isEmpty())
     }
     test("store limit retains most recent record") {
-        val store = HotspotValidationStore(tempFile("limit"), known, maxRecords = 1, clock = { 1000L })
+        val file = tempFile("limit")
+        val store = HotspotValidationStore(file, known, maxRecords = 1, clock = { 1000L })
         store.save(HotspotValidationRecord("site-a", true, false, false, false, "", 1000, "wifi"), 1000)
         store.save(HotspotValidationRecord("site-b", true, false, false, false, "", 2000, "wifi"), 2000)
         check(store.list(2000).size == 1 && store.get("site-b", 2000) != null)
