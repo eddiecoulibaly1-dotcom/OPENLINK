@@ -232,7 +232,9 @@ class MainActivity : Activity() {
             notRoaming = capabilities.hasCapability(
                 NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING
             ),
-            vpn = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+            vpn = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN),
+            estimatedDownstreamKbps = capabilities.linkDownstreamBandwidthKbps,
+            estimatedUpstreamKbps = capabilities.linkUpstreamBandwidthKbps
         )
 
     private fun render(snapshot: NetworkSnapshot) {
@@ -275,6 +277,7 @@ class MainActivity : Activity() {
             )
             appendLine("Itinérance mobile : $roamingLabel")
             appendLine("VPN détecté : ${yesNo(snapshot.vpnActive)}")
+            appendLine(BandwidthEstimateFormatter.summary(snapshot))
             appendLine()
             appendLine("Conseil : ${advice.title}")
             append(advice.explanation)
