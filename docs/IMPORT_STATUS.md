@@ -89,3 +89,22 @@
 - Extracted APK size: 2,393,269 bytes. Internal `SHA256SUMS.txt` matched independently computed APK SHA-256: `1a9c0a5208ebb62c56b43c5722f676f81d7325f5416748a71a569c43011cc550`.
 - APK ZIP integrity test passed. This is a fresh Run50 artifact of app version 0.4.0, not a feature/version bump.
 - Physical phone install remains untested; no device/ADB available.
+
+
+## Run 32 update — 2026-12-01 21:08 UTC
+
+- Batch 07 imported six exact archive files: HotspotCatalog, HotspotValidationStore, two Kotlin test runners, and two test scripts.
+- All six read-back Git blob SHAs match the verified 113-file ProxySafe archive exactly.
+- Standalone local Kotlin checks: hotspot catalog **19/19 PASS**; validation store **15/15 PASS**; total **34/34**.
+- Import count advanced from 23 to **29/113 (25.7%)**. The Android project is still incomplete.
+- Catalog records are evidence-labeled leads only, not live/guaranteed/free coverage. HotspotValidationStore records only user-verified access/probe/cost and omits SSID/IP/MAC/location, with 30-day retention and 20-record cap.
+- Official Android NetworkCallback/NetworkCapabilities and Wi-Fi Suggestions guidance reviewed. System/user mediation remains mandatory.
+- Fresh research: Konnect CI official page currently describes voucher-based hotspot access, but nearest-distributor lookup did not return a location; no nearest site is confirmed. AKWABA/CipherMatch deployment remains a reported September 2026 claim, not independently live verified.
+- Regulatory note: ARTCI's 19 March 2026 communiqué prohibits unauthorized public resale/redistribution of private/cybercafé Internet subscription. OPENLINK must not enable “Internet araignée” redistribution.
+- Diagnostic CI Run50 remains the last verified APK build; this cycle did not run new Android CI or download another APK. No physical phone/ADB test.
+- Full import blockers unchanged: binary ZIP upload through connector and outbound GitHub push from container unavailable. No complete project or full-engine build claim.
+
+### Next
+1. Batch 08: import next cohesive transfer/cache model group after review.
+2. Review catalog freshness/labels and store failure/parent-directory edge cases before Android integration.
+3. Full Gradle CI/APK and real device testing remain P0 blocked.
