@@ -1,4 +1,4 @@
-# OPENLINK RF Mobile — Diagnostic MVP 0.2.0
+# OPENLINK RF Mobile — Diagnostic MVP 0.3.0
 
 A minimal Android app that reports the state of the phone's **currently active default network** using public Android connectivity APIs.
 
@@ -29,13 +29,14 @@ The debug APK is created at:
 - Cellular roaming status, conservatively showing unknown when Android does not confirm `NET_CAPABILITY_NOT_ROAMING`
 - Whether the active network is a VPN transport
 - Contextual, conservative recommendations for offline state, captive portals/unvalidated Internet, metered or unknown networks, roaming uncertainty and VPN impact
+- A consent dialog and optional HTTPS reachability check to `connectivitycheck.gstatic.com/generate_204` (8-second timeout; no payload upload; no speed test). Redirects are reported rather than followed, and TLS validation is not bypassed
 - A user-mediated Android Internet settings panel to select networks; no automatic switching
 
 The app registers a default-network callback while its Activity is started and unregisters it when stopped.
 
 ## Permissions and privacy
 
-Only `ACCESS_NETWORK_STATE` is requested. This diagnostic-only build does not request Wi-Fi scan/location permissions and does not make network requests, so it does not request `INTERNET`.
+`ACCESS_NETWORK_STATE` is used for diagnostics. `INTERNET` is now declared solely for the optional user-confirmed HTTPS reachability test. No Wi-Fi scan/location permissions are requested. The HTTPS test is not run automatically; it sends one small GET to the documented test endpoint only after the user confirms.
 
 ## Limitations
 
@@ -43,4 +44,4 @@ This is a diagnostic MVP, not a modem, signal amplifier, Wi-Fi credential manage
 
 ## Validation status
 
-JUnit tests cover the network snapshot model and the recommendation policy. Version 0.1.0 had a verified Debug build (Run 23); version 0.2.0 adds advice/tests and must pass a fresh CI build before its APK is considered delivered. A physical-device install/state test is still required.
+JUnit tests cover the network snapshot model, advice policy and HTTPS response classification. Version 0.1.0 and 0.2.0 builds were verified in GitHub Actions. Version 0.3.0 adds the consented HTTPS probe and must pass fresh CI before its APK is considered delivered. Physical-device install/state testing remains required.
