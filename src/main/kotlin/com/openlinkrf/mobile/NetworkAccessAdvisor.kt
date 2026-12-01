@@ -6,7 +6,7 @@ enum class NetworkTransport { WIFI, MOBILE, OTHER }
 enum class NetworkAccessAction {
     OPEN_NETWORK_SETTINGS,
     SIGN_IN_TO_CAPTIVE_PORTAL,
-    WAIT_OR_RECONNECT,
+    WAIT_OR_RETRY,
     RUN_SMALL_DIAGNOSTIC_WITH_CONSENT,
     FIND_AUTHORIZED_UNMETERED_WIFI,
     REVIEW_DATA_SAVER_SETTINGS,
@@ -54,11 +54,11 @@ object NetworkAccessAdvisor {
         if (!input.internetValidated) {
             return defer(NetworkAccessAction.RUN_SMALL_DIAGNOSTIC_WITH_CONSENT, "Internet n'est pas validé par Android. Autoriser uniquement un diagnostic léger, pas de téléchargement.")
         }
+        if (input.wifiOnlyMode && input.transport != NetworkTransport.WIFI) {
+            return defer(NetworkAccessAction.FIND_AUTHORIZED_UNMETERED_WIFI, "Mode Wi-Fi uniquement : ce réseau n'est pas Wi-Fi. OPENLINK ne bascule pas automatiquement.")
+        }
         if (input.roaming) {
             return defer(NetworkAccessAction.DOWNLOAD_DEFERRED, "Itinérance : téléchargements bloqués par défaut pour éviter des frais inattendus.")
-        }
-        if (input.metered && input.wifiOnlyMode) {
-            return defer(NetworkAccessAction.FIND_AUTHORIZED_UNMETERED_WIFI, "Mode Wi-Fi non mesuré uniquement; ce réseau est mesuré. OPENLINK ne bascule pas automatiquement.")
         }
         if (input.metered && !input.allowMeteredDownloads) {
             return defer(NetworkAccessAction.FIND_AUTHORIZED_UNMETERED_WIFI, "Téléchargements sur réseau mesuré non autorisés par l'utilisateur.")
