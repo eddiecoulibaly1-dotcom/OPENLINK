@@ -26,11 +26,14 @@ jobs:
       - name: Install pinned Kotlin compiler
         shell: bash
         run: |
-          set -euo pipefail
+          # SDKMAN's init script references environment variables that are unset
+          # on fresh runners; keep errexit/pipefail but omit nounset while sourcing it.
+          set -eo pipefail
           curl -sSf https://get.sdkman.io | bash
           source "$HOME/.sdkman/bin/sdkman-init.sh"
           sdk install kotlin 2.0.21
           echo "$HOME/.sdkman/candidates/kotlin/2.0.21/bin" >> "$GITHUB_PATH"
+          kotlinc -version
       - name: Run combined model and policy suite
         working-directory: android/P2.2-H
         run: bash scripts/run_all_model_tests.sh
