@@ -249,3 +249,18 @@ Next: import remaining archive files in verified small batches; review backup ex
 - Ledger remains 57/113 archive paths (54 byte-exact; 3 modified: cache source/runner and guarded OkHttp adapter). Batch ledger only, not a complete Git tree census.
 - Local workflow YAML syntax parse: PASS. Kotlin local compiler 1.9.0; model verifier PASS. Workflow pins 2.0.21 but its push-run status is not observable via this connector; no CI success claim.
 - Official Android storage docs: private app-specific files are permission-free and isolated; purgeable cache directories can be removed by the OS. The extracted MainActivity's intended filesDir cache path is not imported/confirmed in the branch. https://developer.android.com/training/data-storage/app-specific
+
+
+## Run 35 — CI recovery and compile-stub verification (2026-12-01 23:31 UTC)
+
+- Main HEAD remains `f20f7f3a2fbcee7e21fd0b302c34547e372a8669`; staging branch `import/full-p2-2-h` at Run16 head `1bb7f4721b224b1d4025f912a18198da5bfa0409`.
+- Run16 `46770455627` SUCCESS: JDK17, pinned Kotlin 2.0.21, shell syntax checks, combined suite 227 PASS lines, persistent/store/adapter suites 51 PASS lines, Worker+transport stub compile PASS; total 279 PASS output lines. This is JVM/model/stub CI, not Android Gradle build/device acceptance.
+- CI failures were fixed: SDKMAN nounset issue; test runner path resolution across staging/root layouts; OkHttp stub syntax; missing Android/WorkManager compile stubs; Worker stub abstractness. Batch20 records exact sequence and evidence.
+- Fresh tree census: 115 blobs total, 73 under `android/P2.2-H` (60 code/script blobs, 13 batch reports). Cumulative archive ledger remains 57/113 (54 exact, 3 patched); archive/tree ledger discrepancy remains unreconciled because the ZIP is unavailable in this workspace.
+- No full source import, full Android Gradle build/APK, or physical device test. Run50 diagnostic-only APK remains verified. Main, release, signing, and secrets unchanged.
+
+### Next
+1. Obtain the ProxySafe 113-file archive via authorized upload/push; reconcile file paths and complete import.
+2. Reconstitute Android root Gradle configuration, run JDK17/SDK35/Gradle8.9 unit tests and assembleDebug.
+3. Install on real phone and validate authorized Wi-Fi/cellular, captive portal, metered/Data Saver/roaming, proxy, HTTPS probe and interruption/resume.
+4. Review signed URL metadata/backup policy, cache concurrency and Android16 stop reasons before release.
