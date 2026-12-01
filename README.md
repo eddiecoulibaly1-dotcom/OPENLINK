@@ -37,3 +37,7 @@ The source archive is verified, but GitHub contains a **partial import only: 12 
 
 ### Run 29 progress
 Import has advanced to **16/113 files** (Batch 04 adds the pure HTTPS probe result classifier, standalone/JUnit tests and a staging-path runner). The classifier test harness passed 8/8 cases. The combined archive verifier printed all 240 model assertions but timed out before its final exit; Worker stub compilation and MainActivity parser were separately rerun and passed. Full engine remains incomplete and non-buildable.
+
+
+### Run 30 progress
+Import is now **19/113** files. Batch 05 adds a local diagnostic-history model and tests; 8/8 Kotlin model assertions pass. Export is schema-versioned and excludes SSID/IP/MAC/location/subscriber identifiers; retention 7 days, cap 50 records. Full Android engine remains incomplete/non-buildable.
