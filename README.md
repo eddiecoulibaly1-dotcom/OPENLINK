@@ -58,3 +58,11 @@ Downloaded and re-verified the Run50 artifact: ZIP digest `a33484af9430e844549b3
 - Import ledger: 57/113 archive paths present (54 exact, 3 modified); see [Batch 16](android/P2.2-H/docs/IMPORT_BATCH_16.md), [Batch 17](android/P2.2-H/docs/IMPORT_BATCH_17.md), [Batch 18](android/P2.2-H/docs/IMPORT_BATCH_18.md), [Batch 19](android/P2.2-H/docs/IMPORT_BATCH_19.md).
 - Local archive verifier PASS: 222 Kotlin/JVM model checks, Python invariants, WorkManager/transport stubs and MainActivity parser. Cache regression suite: 20/20 PASS.
 - Branch CI workflow added, but push-run status cannot be verified through the connector. Full Gradle engine build and phone validation remain pending.
+
+
+### Run 34 final verification note
+
+- Branch import ledger: 57/113 source paths; 54 exact archive files, 3 modified files. Full tree census is unavailable through the connector.
+- Local source verifier: PASS (222 Kotlin/JVM checks, Python invariants, worker/transport stub compile and MainActivity parser). Cache regression: 20/20 PASS.
+- Branch model CI workflow added; YAML parses, but GitHub push-run status is not accessible here and remains unverified.
+- Main and production/release settings remain untouched; no phone test.
