@@ -20,3 +20,19 @@
 - [Wi-Fi network configuration restrictions](https://developer.android.com/about/versions/10/privacy/changes#configure-wifi)
 - [User-initiated data transfer](https://developer.android.com/develop/background-work/background-tasks/uidt)
 
+
+
+## Mise à jour de recherche officielle — 2026-12-01
+
+### Android 17 / API 37 — accès réseau local
+La documentation Android officielle indique que les protections d'accès LAN deviennent obligatoires pour les applications ciblant Android 17/API 37+: l'accès local est bloqué par défaut et nécessite `ACCESS_LOCAL_NETWORK` runtime lorsqu'il est réellement nécessaire. Pour la découverte système-médiée, privilégier les sélecteurs/pickers qui évitent l'autorisation générale. OPENLINK ne doit pas ajouter de scan LAN, mDNS/SSDP ou socket vers des adresses locales sans besoin explicite, justification et consentement; le diagnostic Internet public HTTPS et les API ConnectivityManager ne doivent pas être confondus avec la découverte locale.
+
+Référence officielle: https://developer.android.com/privacy-and-security/local-network-permission
+
+### Android 16 — WorkManager quotas
+Les tâches longues WorkManager qui utilisent foreground service peuvent consommer/exhauster le quota JobScheduler; pour un long transfert déclenché explicitement par l'utilisateur, UIDT est à privilégier lorsque ses conditions sont satisfaites. WorkManager reste adapté aux travaux courts, interrompables, avec reprise et backoff.
+
+Références officielles:
+- https://developer.android.com/develop/background-work/background-tasks/uidt
+- https://developer.android.com/develop/background-work/background-tasks/persistent/how-to/long-running
+- https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started/define-work
