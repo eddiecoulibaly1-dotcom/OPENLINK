@@ -29,3 +29,7 @@ Extract source to `android/P2.2-H/`. CI intentionally fails until `android/P2.2-
 - P3: consent-based local-first content and transfers
 
 See docs for research, backlog, feasibility and reports.
+
+
+## Import progress (Run 28 — 2026-12-01)
+The source archive is verified, but GitHub contains a **partial import only: 12 of 113 files** in `android/P2.2-H/` plus their runners/tests. Batch 03 imports the communication-path advisor and transparent network scoring heuristic. Exact Git blob hashes for all six Batch 03 source/test files match the original ZIP. See [Batch 03 report](docs/IMPORT_BATCH_03.md) and [current import status](docs/IMPORT_STATUS.md). The full engine remains non-buildable until the remaining source and root Gradle files are imported.
