@@ -218,13 +218,8 @@ class MainActivity : Activity() {
             appendLine("Itinérance mobile : $roamingLabel")
             appendLine("VPN détecté : ${yesNo(snapshot.vpnActive)}")
             appendLine()
-            append(
-                if (snapshot.validated) {
-                    "Conseil : Android confirme l'accès Internet sur ce réseau."
-                } else {
-                    "Conseil : vérifie le portail captif, le signal et les paramètres de ton opérateur."
-                }
-            )
+            appendLine("Conseil : ${advice.title}")
+            append(advice.explanation)
         }
     }
 
