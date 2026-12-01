@@ -7,7 +7,7 @@ BRANCH="import/full-p2-2-h"
 TARGET="android/P2.2-H"
 
 if [[ -z "$ARCHIVE" || ! -f "$ARCHIVE" ]]; then
-  echo "Usage: $0 /path/to/OPENLINK_RF_Mobile_P2_2_H_UIDT_Policy[_K2_Verifier].zip [--skip-push]" >&2
+  echo "Usage: $0 /path/to/OPENLINK_RF_Mobile_P2_2_H_UIDT_Policy_ProxySafe.zip [--skip-push]" >&2
   exit 2
 fi
 if [[ "$SKIP_PUSH" != "" && "$SKIP_PUSH" != "--skip-push" ]]; then
@@ -21,11 +21,11 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
 }
 cd "$ROOT"
 
-EXPECTED_ORIGINAL="d70cdae0f27d786a9ba58a9672afbc78f972529228e11dabcbbb0adbf22f3049"
-EXPECTED_K2="ce01e44ca1dc3cd0ae6d71d17dd86940aa20c1bdcb1e627bbc990268831f951b"
+EXPECTED_PROXY_SAFE="8d243e7e4779bffc1d7aa256e5d0284937a281ea0435956fdabf9286e0b1298d"
 ACTUAL="$(sha256sum "$ARCHIVE" | awk '{print $1}')"
-if [[ "$ACTUAL" != "$EXPECTED_ORIGINAL" && "$ACTUAL" != "$EXPECTED_K2" ]]; then
-  echo "Archive SHA-256 not recognized: $ACTUAL" >&2
+if [[ "$ACTUAL" != "$EXPECTED_PROXY_SAFE" ]]; then
+  echo "Archive SHA-256 not recognized or outdated: $ACTUAL" >&2
+  echo "Use the proxy-safe Run 21 archive; older bundles are rejected to avoid importing a downloader that could bypass a system proxy." >&2
   exit 3
 fi
 
@@ -58,8 +58,8 @@ if [[ ! -f "$SOURCE/settings.gradle.kts" ]]; then
   exit 6
 fi
 COUNT="$(find "$SOURCE" -type f | wc -l | tr -d ' ')"
-if [[ "$COUNT" != "110" ]]; then
-  echo "Expected 110 files; found $COUNT. Refusing partial import." >&2
+if [[ "$COUNT" != "113" ]]; then
+  echo "Expected 113 files; found $COUNT. Refusing partial import." >&2
   exit 6
 fi
 for REQUIRED in \
@@ -67,6 +67,9 @@ for REQUIRED in \
   app/src/main/AndroidManifest.xml \
   app/src/main/java/com/openlinkrf/mobile/MainActivity.kt \
   scripts/verify_source.sh \
+  scripts/SystemProxyPolicyTestRunner.kt \
+  scripts/run_system_proxy_policy_tests.sh \
+  app/src/main/java/com/openlinkrf/mobile/SystemProxyPolicy.kt \
   docs/RESEARCH_P2_2H_UIDT.md; do
   [[ -f "$SOURCE/$REQUIRED" ]] || { echo "Required source missing: $REQUIRED" >&2; exit 6; }
 done
