@@ -49,3 +49,18 @@
 1. Batch05: import `DiagnosticHistoryModel.kt` and its runner/JUnit test, with exact source blob checks and standalone tests.
 2. Continue imports in coherent model/test groups; track exact 113-file count.
 3. Full archive upload/direct push remains blocked; no full Gradle build, full-engine APK or physical-device test until import/access is resolved.
+
+
+## Run 30 update — 2026-12-01 20:10 UTC
+
+- Batch 05 adds `DiagnosticHistoryModel.kt`, its standalone runner and JUnit tests. All three files were read back from GitHub; Git blob SHA values match the original archive exactly.
+- Batch05 local Kotlin/JVM harness passed 8/8: encode/decode, malformed rejection, 7-day retention, future timestamp rejection, 50-record cap, newest-first sorting, versioned JSON and no SSID export.
+- Import total is now **19/113 archive files**. The staging Android source/test subtree contains 9 source/test files; scripts contains 10 runners/helpers. Full engine remains incomplete and non-buildable.
+- The privacy-minimal history model intentionally excludes SSID, IP, MAC, location and subscriber information; export allow-lists status/transport tokens, retention is 7 days and cap 50.
+- Latest successful diagnostic CI remains Run50. No new APK download or phone test this cycle; full-engine job skipped.
+- Verified batch05 commit sequence ends at `4b65c0e04b8cdc3e60c9900500168dc1f30a149e` (JUnit history test); status update is appended after this source batch.
+
+### Next
+1. Batch06: import `DataOptimizer.kt`, runner and JUnit tests; hash-check source and run the model tests.
+2. Continue independent utility/model imports and keep count.
+3. Full source upload/direct push and real device validation remain blockers.
