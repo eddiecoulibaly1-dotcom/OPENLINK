@@ -125,3 +125,20 @@
 1. Batch 09: LocalContentCache model + tests/runner, inspect file-path and atomicity safety.
 2. Continue remaining source batches while maintaining exact source hash ledger.
 3. Full Gradle CI, APK/device test and authorized network validation remain P0 blocked.
+
+
+## Run 34 update — 2026-12-01 22:25 UTC
+
+- Batch 09 imported two exact archive source files: `LocalContentCache.kt` and `LocalContentCacheTestRunner.kt`. A local shell runner was added as a repository helper, not part of the 113-file source ZIP.
+- GitHub read-back blob SHA values match the source and runner exactly. The helper hash is also recorded in [Batch 09](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/blob/import/full-p2-2-h/android/P2.2-H/docs/IMPORT_BATCH_09.md).
+- Local cache tests: **18/18 PASS**; helper rerun also **18/18 PASS**.
+- Import count: **34/113 archive files (30.1%)**, 79 remaining. The source directory is still incomplete and not Gradle-buildable.
+- Review found a real expiry/pinning bug: `pin(id, true)` can rescue an expired record because it does not prune first. Reproducer: TTL=100, save at 1000, pin at 1101; subsequent prune removes 0 and entry persists. Next batch will patch and add regression tests.
+- Cache defaults: 5 MiB total, 40 entries, 1 MiB/item, 30-day TTL; SHA-256 payload integrity; no network requests or network-selection actions.
+- Run50 diagnostic MVP CI remains SUCCESS; no newer Android build or physical-device test. The full-engine job remains unavailable until import is complete.
+- Full ZIP upload/direct push blocker is unchanged; this batch was committed through sequential GitHub text contents operations.
+
+### Next
+1. Batch 10: fix expired-entry pinning, add regression test, rerun cache suite and hash-verify the patched read-back.
+2. Continue source batches with exact source checks.
+3. Full Gradle CI/APK and on-device validation remain P0 blocked.
