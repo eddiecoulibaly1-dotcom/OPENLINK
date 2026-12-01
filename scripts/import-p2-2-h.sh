@@ -21,7 +21,7 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
 }
 cd "$ROOT"
 
-EXPECTED_PROXY_SAFE="8d243e7e4779bffc1d7aa256e5d0284937a281ea0435956fdabf9286e0b1298d"
+EXPECTED_PROXY_SAFE="87eafc420846308fadc11e1aa26c6a80f3ca60f13b1552948ecebcfc49de2f6a"
 ACTUAL="$(sha256sum "$ARCHIVE" | awk '{print $1}')"
 if [[ "$ACTUAL" != "$EXPECTED_PROXY_SAFE" ]]; then
   echo "Archive SHA-256 not recognized or outdated: $ACTUAL" >&2
