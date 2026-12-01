@@ -197,3 +197,19 @@
 1. Continue next exact-source batch, prioritizing download engine/worker and platform-specific integration.
 2. Reconcile budget-store commit failures, test real SharedPreferences and add integration serialization.
 3. Finish 113-file import, full Android CI/APK and physical device acceptance remain P0.
+
+
+## Run 34 continued — Batch 14 DNS/proxy safety policies
+
+- Batch14 imported nine exact archive files: CIDR matcher, IANA special-range snapshot, strict public-DNS/address policy, system-proxy policy, both runners/scripts and IANA updater.
+- All nine original archive Git blob hashes read back exactly. DNS test script was corrected to include resume dependencies; final helper hash recorded in Batch14. It still requires the not-yet-imported `DownloadEngine.kt` to run on the staging branch.
+- Local tests: public DNS/address policy **25/25 PASS**; system proxy **7/7 PASS**; IANA updater Python syntax **PASS** (not run/network-fetched).
+- Import progress: 42 -> **51/113 (45.1%)**, 62 remaining.
+- Safety review: strict hostname canonicalization; block special/private/loopback/link-local and mixed DNS answers; proxy policy fails closed unless system explicitly selects DIRECT. No private-network scanning or proxy bypass.
+- Official IANA IPv4/IPv6 special-purpose registries both show last update 2025-10-09, checked 2026-12-01. Snapshot is conservative but should be refreshed/reviewed before release; updater is maintenance-only and not run.
+- Main, PR #5 and Run50 diagnostic CI remain unchanged. Full engine build and phone test remain blocked.
+
+### Next
+1. Import `DownloadEngine.kt` and its focused runner/test script; run engine policy tests on the staging source.
+2. Continue remaining Android worker, OkHttp adapter, manifests/resources/root Gradle configuration.
+3. Finish 113-file import, full Android CI/APK and physical-device acceptance remain P0.
