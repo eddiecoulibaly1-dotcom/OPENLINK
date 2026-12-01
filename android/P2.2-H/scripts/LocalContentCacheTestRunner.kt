@@ -80,6 +80,18 @@ fun main() {
         check(c.read(id, 1101) == null && c.stats().entries == 0)
         check(!File(dir, "$id.txt").exists())
     }
+    test("expired content stays hidden when index pruning fails") {
+        val dir = tempDir("prune-io-failure")
+        val c = LocalContentCache(dir, ttlMs = 100, clock = { 1101L })
+        val id = c.save("A", "text", 1000).id!!
+        val index = File(dir, "index.tsv")
+        check(index.delete())
+        check(index.mkdirs()) // make index replacement fail, while the in-memory record remains
+        check(!c.pin(id, true))
+        check(c.read(id, 1101) == null)
+        check(c.list(1101).none { it.id == id })
+        c.clear()
+    }
     test("oversized entry rejected") {
         val c = LocalContentCache(tempDir("large"), maxBytes = 5, maxEntryBytes = 5, clock = { 1000L })
         check(c.save("A", "123456", 1000).status == CacheSaveStatus.TOO_LARGE)
