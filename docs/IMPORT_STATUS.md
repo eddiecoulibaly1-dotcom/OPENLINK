@@ -213,3 +213,18 @@
 1. Import `DownloadEngine.kt` and its focused runner/test script; run engine policy tests on the staging source.
 2. Continue remaining Android worker, OkHttp adapter, manifests/resources/root Gradle configuration.
 3. Finish 113-file import, full Android CI/APK and physical-device acceptance remain P0.
+
+
+## Run 34 continued — Batch 15 bounded download engine
+
+- Batch15 imported three exact archive files: `DownloadEngine.kt`, its fake-client runner, and test script. Final read-back hashes match all three; copy deviations in runner line wrapping/name were corrected.
+- Tests: engine **37/37 PASS**; public DNS policy **25/25 PASS** after engine import; proxy policy **7/7 PASS** in a separate run. Full model suite **241/241** last passed before batches14/15; a combined rerun timed out after engine and DNS passed, proxy was then rerun and passed.
+- Import progress: 51 -> **54/113 (47.8%)**, 59 remaining.
+- Engine review confirms HTTPS/host validation, fail-closed special IP/DNS policy, safe redirect handling, 25 MiB hard cap, policy recheck during streaming, stop/retry, strong-ETag resume and safe restart.
+- Integration remains incomplete: OkHttp pinned adapter and WorkManager worker are not imported; SystemProxyPolicy must be enforced in transport. Resume metadata stores full signed URLs/query strings; backup/encryption/retention mitigations required.
+- No live Internet download, Android Gradle build or device test.
+
+### Next
+1. Import pinned OkHttp transport adapter and test harness, then worker/runtime files.
+2. Wire UIDT Android14+ for user-started long transfer, WorkManager short/interrupted transfers, quota/notifications and Android16 limits.
+3. Finish 113-file source import, full CI APK and physical-device validation remain P0.
