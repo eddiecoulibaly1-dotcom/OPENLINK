@@ -112,13 +112,16 @@ class LocalContentCache(
 
     fun list(nowMs: Long = clock()): List<CachedTextEntry> {
         pruneExpired(nowMs)
-        return records.values.sortedByDescending { it.lastAccessAtMs }
+        // Do not expose expired unpinned entries if pruning could not persist the index.
+        return records.values.filter { it.pinned || it.expiresAtMs > nowMs }.sortedByDescending { it.lastAccessAtMs }
     }
 
     fun read(id: String, nowMs: Long = clock()): String? {
         if (!isSafeId(id)) return null
         pruneExpired(nowMs)
         val entry = records[id] ?: return null
+        // Retention remains fail-closed if the index cannot be written during pruning.
+        if (!entry.pinned && entry.expiresAtMs <= nowMs) return null
         val file = bodyFile(id)
         if (!file.exists()) {
             records.remove(id)
@@ -139,9 +142,11 @@ class LocalContentCache(
 
     fun pin(id: String, pinned: Boolean): Boolean {
         if (!isSafeId(id)) return false
-        // Do not allow a stale, expired unpinned record to be rescued by pinning.
-        pruneExpired(clock())
+        val now = clock()
+        // Do not allow stale records to be rescued if index pruning fails.
+        pruneExpired(now)
         val entry = records[id] ?: return false
+        if (pinned && !entry.pinned && entry.expiresAtMs <= now) return false
         val updated = entry.copy(pinned = pinned)
         records[id] = updated
         if (!persistIndex()) { records[id] = entry; return false }
