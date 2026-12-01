@@ -108,3 +108,20 @@
 1. Batch 08: import next cohesive transfer/cache model group after review.
 2. Review catalog freshness/labels and store failure/parent-directory edge cases before Android integration.
 3. Full Gradle CI/APK and real device testing remain P0 blocked.
+
+
+## Run 33 update — 2026-12-01 21:08 UTC
+
+- Batch 08 imported three exact archive files: DownloadCacheQuota model, standalone test runner and shell script.
+- All 3 read-back Git blob SHA values match the original verified ProxySafe ZIP.
+- Local Kotlin/JVM cache-quota tests: **7/7 PASS**.
+- Import total advanced from 29 to **32/113 files (28.3%)**; 81 remain. Full Gradle project is still incomplete.
+- Quota model proposes eviction only: 100 MiB total, 10 .bin files, 25 MiB max item; protects the replacement target. It does not delete files or start transfers.
+- Code-review note: candidate order uses lastModified(), not true last-access LRU; a real cache must track access metadata before advertising LRU.
+- Diagnostic Run50 remains SUCCESS; artifact was re-downloaded and ZIP/APK/checksum independently verified in this cycle. Full-engine job skipped. No physical-device install/test.
+- Full source ZIP upload/direct push remain blocked; no complete import/full-engine build claim.
+
+### Next
+1. Batch 09: LocalContentCache model + tests/runner, inspect file-path and atomicity safety.
+2. Continue remaining source batches while maintaining exact source hash ledger.
+3. Full Gradle CI, APK/device test and authorized network validation remain P0 blocked.
