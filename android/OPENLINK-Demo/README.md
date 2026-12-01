@@ -29,14 +29,14 @@ The debug APK is created at:
 - Cellular roaming status, conservatively showing unknown when Android does not confirm `NET_CAPABILITY_NOT_ROAMING`
 - Whether the active network is a VPN transport
 - Contextual, conservative recommendations for offline state, captive portals/unvalidated Internet, metered or unknown networks, roaming uncertainty and VPN impact
-- A consent dialog and optional HTTPS reachability check to `connectivitycheck.gstatic.com/generate_204` (8-second timeout; no payload upload; no speed test). Redirects are reported rather than followed, and TLS validation is not bypassed
+- A consent dialog and optional HTTPS reachability check to `connectivitycheck.gstatic.com/generate_204` (8-second timeout; no payload upload; the endpoint can receive the device's public IP and ordinary request metadata; no speed test). Redirects are reported rather than followed, and TLS validation is not bypassed
 - A user-mediated Android Internet settings panel to select networks; no automatic switching
 
 The app registers a default-network callback while its Activity is started and unregisters it when stopped.
 
 ## Permissions and privacy
 
-`ACCESS_NETWORK_STATE` is used for diagnostics. `INTERNET` is now declared solely for the optional user-confirmed HTTPS reachability test. No Wi-Fi scan/location permissions are requested. The HTTPS test is not run automatically; it sends one small GET to the documented test endpoint only after the user confirms.
+`ACCESS_NETWORK_STATE` is used for diagnostics. `INTERNET` is now declared solely for the optional user-confirmed HTTPS reachability test. No Wi-Fi scan/location permissions are requested. The HTTPS test is not run automatically; it sends one small GET to the documented test endpoint only after the user confirms. The remote endpoint may receive the public IP address and standard request metadata; OPENLINK sends no user content.
 
 ## Limitations
 
