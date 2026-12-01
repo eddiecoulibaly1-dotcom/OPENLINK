@@ -1,33 +1,31 @@
-# GitHub source import — status (2026-12-01, Run 20)
+# GitHub source import — status (2026-12-01, Run 21)
 
 - Repository: https://github.com/eddiecoulibaly1-dotcom/OPENLINK
 - Default branch: `main`; latest verified head: `adefc28721d1947fd1507507d76ed80b2aa2e870`.
 - The main tree still does not contain `android/P2.2-H/`; the complete app is not yet imported.
-- Original local archive: `OPENLINK_RF_Mobile_P2_2_H_UIDT_Policy.zip`, 110 files, SHA-256 `d70cdae0f27d786a9ba58a9672afbc78f972529228e11dabcbbb0adbf22f3049`.
-- K2 verifier archive: `OPENLINK_RF_Mobile_P2_2_H_UIDT_Policy_K2_Verifier.zip`, 110 files, SHA-256 `ce01e44ca1dc3cd0ae6d71d17dd86940aa20c1bdcb1e627bbc990268831f951b`; two verifier scripts differ from the original archive.
-- Existing partial branch `import/p2-2-h-scheduler-policy` contains only the P2.2-H scheduler model, test runner and research note, plus P2.2-I files; it is not the full source import.
-- New branch `import/full-p2-2-h` contains `scripts/import-p2-2-h.sh` and `docs/RUN20_REPORT.md`. The helper validates known archive hashes, checks the exact 110-file count and required project files, refuses overwrite, and imports under `android/P2.2-H/`.
-- The helper was tested in a disposable local Git repository with a local bare remote. It imported exactly 110 files and created a local commit using `--skip-push`; this was a test only, not a GitHub push.
-- Two existing trailing-whitespace lines in the archive are warned about and preserved byte-for-byte.
-- GitHub connector supports text-file/tree writes but cannot transfer a local binary ZIP as an attachment/blob. Local container DNS still cannot resolve `github.com`, preventing direct `git push`.
+- Preferred source bundle: `OPENLINK_RF_Mobile_P2_2_H_UIDT_Policy_ProxySafe.zip`, 113 regular files, ZIP integrity verified, SHA-256 `8d243e7e4779bffc1d7aa256e5d0284937a281ea0435956fdabf9286e0b1298d`.
+- Earlier 110-file original/K2 archives are superseded. The import helper deliberately rejects them because they contain the previous explicit `.proxy(Proxy.NO_PROXY)` transport that could bypass a system proxy.
+- Run 21 adds `SystemProxyPolicy.kt`: direct DNS-pinned transport is allowed only when Android's default `ProxySelector` explicitly returns DIRECT. HTTP/SOCKS proxy routes, mixed routes, empty routes and selector errors fail closed. Seven regression tests cover this policy.
+- Combined standalone model suite: 240 assertions passed. Python invariants, WorkManager/OkHttp stub compilation and MainActivity parser each passed independently. The combined `verify_source.sh` orchestration did not complete within the execution limit; no aggregate pass is claimed.
+- New staging branch: `import/full-p2-2-h`. It contains `scripts/import-p2-2-h.sh`, Run 20/21 reports and this import status. It does not yet contain the full `android/P2.2-H/` source directory.
+- The helper was tested in a disposable local Git repository: it imported exactly 113 files and committed locally; it rejected the superseded K2 archive with exit code 3. These tests used `--skip-push`; no GitHub push was claimed.
+- The helper requires a clean working tree, validates the exact Run 21 archive checksum and 113-file count, checks key project files, refuses overwrite, and imports under `android/P2.2-H/`.
+- The local GitHub connector can write text files but cannot transfer a local binary ZIP; local container DNS cannot resolve `github.com`, so direct Git push is unavailable.
 
 ## CI and PR state
 - Android CI run `46644262921`: failed at `source-import-check` because `android/P2.2-H/settings.gradle.kts` is absent; `build-debug` was skipped.
 - Draft PR #2 remains open; focused P2.2-I CI run `46625284105` succeeded.
 - Android CI is scoped to Android source/workflow changes and supports manual dispatch.
 
-## Run 20 validation
-- `scripts/run_all_model_tests.sh`: 233/233 focused model assertions passed; exit code 0.
-- `scripts/verify_source.py`: PASS.
-- `scripts/compile_worker_stubs.sh`: PASS with Kotlin language version 2.0; stubs only, not an Android SDK build.
-- `scripts/check_mainactivity_syntax.sh`: PASS; unresolved Android symbols are expected without SDK.
-- Combined `verify_source.sh` did not complete within the execution limit at the final parser step; do not claim an aggregate pass.
-- `gradle`, `adb`, `ANDROID_HOME` and `ANDROID_SDK_ROOT` are absent. No Android build, APK, real HTTPS transfer or device test.
+## Environment / release gate
+- `gradle`, `adb`, `ANDROID_HOME` and `ANDROID_SDK_ROOT` are absent.
+- No Android Gradle build, APK, live HTTPS transfer or physical-device test has been performed.
+- Actual system ProxySelector behavior across Android API 29–36, OEMs, PAC/VPN and managed profiles remains to be tested on-device.
 
 ## Next steps
-1. From a clean OPENLINK clone, run `scripts/import-p2-2-h.sh /path/to/OPENLINK_RF_Mobile_P2_2_H_UIDT_Policy_K2_Verifier.zip`.
-2. Push `import/full-p2-2-h` and open a draft PR to `main`.
-3. Run Android CI (JDK 17, SDK 35, Gradle 8.9); fix actual build/test failures.
-4. Generate a debug APK only after CI passes; validate it on a real phone and authorized networks.
+1. From a clean OPENLINK clone, run `scripts/import-p2-2-h.sh /path/to/OPENLINK_RF_Mobile_P2_2_H_UIDT_Policy_ProxySafe.zip`.
+2. Push `import/full-p2-2-h` and open/update a draft PR to `main`.
+3. Run Android CI with JDK 17, SDK platform 35/build tools 35.0.0 and Gradle 8.9; fix actual build/test failures.
+4. Generate a debug APK only after CI passes; validate it on a real phone and authorized networks, including configured-proxy cases.
 
-See `docs/RUN20_REPORT.md`.
+See `docs/RUN21_REPORT.md`.
