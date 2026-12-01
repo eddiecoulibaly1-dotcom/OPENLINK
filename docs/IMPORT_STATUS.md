@@ -33,3 +33,19 @@
 2. Continue model/utility batches and keep an accurate 113-file ledger.
 3. Resolve an authorized direct archive upload/push route; until then no full import or full-engine CI.
 4. Physical phone install/validation remains blocked by lack of ADB/device.
+
+
+## Run 29 update — 2026-12-01 20:04 UTC
+
+- Batch 04 added `NetworkDiagnostic.kt`, its standalone test runner, JUnit test source, and a staging-layout test script. The three copied Kotlin source/test files were read back from GitHub and their Git blob SHA values matched the original archive exactly.
+- Batch 04 standalone classifier harness: 8/8 cases PASS (204 response classification, redirect/portal suspicion, non-204, Android portal flag, partial, failures, no network, even-sample median). This is a pure model test, not a live HTTPS probe.
+- Import total: **16/113 archive files** across Batch01–04. The staged Android source/test files now number 8; scripts/ runners and helpers 8. The project is still incomplete and cannot build the full engine.
+- Source archive `verify_source.sh` printed 240/240 model assertions PASS and Python source invariants passed, but the combined script timed out before its final exit. The Worker stub compile and MainActivity syntax parser were rerun separately and both PASS. Do not report the combined verifier as completed.
+- Android 17 official guidance was added to `docs/PLATFORM_LIMITS.md`: target SDK 37+ requires handling `ACCESS_LOCAL_NETWORK` for LAN traffic; avoid LAN scanning and prefer privacy-preserving system pickers where discovery is actually needed. This is future compatibility research; current MVP does not scan LAN.
+- Run 50 remains SUCCESS for PR #5 diagnostic-only build; full-engine job skipped. The Run50 artifact was not downloaded/verified in this cycle. Existing 0.4.0 APK from Run47 remains the previously verified installable artifact; no phone test.
+- Verified branch HEAD at update time: `a3be26782a414c896f714792faa537bd0ea3c4a6` (before status/readme refresh commits).
+
+### Next
+1. Batch05: import `DiagnosticHistoryModel.kt` and its runner/JUnit test, with exact source blob checks and standalone tests.
+2. Continue imports in coherent model/test groups; track exact 113-file count.
+3. Full archive upload/direct push remains blocked; no full Gradle build, full-engine APK or physical-device test until import/access is resolved.
