@@ -142,3 +142,18 @@
 1. Batch 10: fix expired-entry pinning, add regression test, rerun cache suite and hash-verify the patched read-back.
 2. Continue source batches with exact source checks.
 3. Full Gradle CI/APK and on-device validation remain P0 blocked.
+
+
+## Run 34 follow-up — Batch 10 cache TTL regression fix
+
+- Patched `LocalContentCache.pin()` to prune expired records before pinning, preventing a stale unpinned entry from being rescued after TTL.
+- Added a deterministic regression test (save at 1000, TTL 100, pin with clock 1101): pin returns false, metadata and body are removed.
+- Cache suite now **19/19 PASS**, including shell-helper rerun. Patched source/runner GitHub read-back blobs match local files exactly; hashes are in [Batch 10](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/blob/import/full-p2-2-h/android/P2.2-H/docs/IMPORT_BATCH_10.md).
+- Archive progress remains **34/113 (30.1%)** because Batch 10 is a fix to two previously counted files, not new archive files.
+- Integration caveats: cache methods are not synchronized; operations must be serialized before concurrent worker/UI access. Delete/clear failures can leave orphan payloads, so real-storage quota reconciliation is still needed.
+- Android CI Run50 remains last verified diagnostic build; no full engine build or phone test.
+
+### Next
+1. Continue the next exact-source batch, preferably download resume protocol/store, after review.
+2. Review local cache concurrency and orphan cleanup before Android integration.
+3. Complete source import, full Android build and physical-device validation remain P0.
