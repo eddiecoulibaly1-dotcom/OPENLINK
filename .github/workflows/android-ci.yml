@@ -2,12 +2,27 @@ name: Android CI
 
 on:
   push:
-    branches: [main, master, import/**]
+    branches: [main, master]
   pull_request:
 
 jobs:
-  build-debug:
+  source-import-check:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require full Android source import
+        run: |
+          if [ ! -f android/P2.2-H/settings.gradle.kts ]; then
+            echo "::error::Full OPENLINK source import missing. Extract the prototype under android/P2.2-H/ and push it."
+            exit 1
+          fi
+
+  build-debug:
+    needs: source-import-check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android/P2.2-H
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -22,9 +37,9 @@ jobs:
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Static source checks
         run: ./scripts/verify_source.sh
-      - name: Android tests and build
+      - name: Android unit tests and debug build
         run: gradle testDebugUnitTest assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: openlink-rf-mobile-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: android/P2.2-H/app/build/outputs/apk/debug/app-debug.apk
