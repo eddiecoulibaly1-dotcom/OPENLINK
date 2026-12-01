@@ -1,46 +1,77 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+REPO_ROOT="$(cd "$ROOT/../.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-kotlinc \
-  "$ROOT/app/src/main/java/com/openlinkrf/mobile/NetworkScore.kt" \
-  "$ROOT/app/src/main/java/com/openlinkrf/mobile/CallConnectivityAdvisor.kt" \
-  "$ROOT/app/src/main/java/com/openlinkrf/mobile/NetworkDiagnostic.kt" \
-  "$ROOT/app/src/main/java/com/openlinkrf/mobile/DataOptimizer.kt" \
-  "$ROOT/app/src/main/java/com/openlinkrf/mobile/DiagnosticHistoryModel.kt" \
-  "$ROOT/app/src/main/java/com/openlinkrf/mobile/HotspotCatalog.kt" \
-  "$ROOT/app/src/main/java/com/openlinkrf/mobile/HotspotValidationStore.kt" \
-  "$ROOT/app/src/main/java/com/openlinkrf/mobile/LocalContentCache.kt" \
-  "$ROOT/app/src/main/java/com/openlinkrf/mobile/DownloadPolicy.kt" \
-  "$ROOT/app/src/main/java/com/openlinkrf/mobile/CidrRange.kt" \
-  "$ROOT/app/src/main/java/com/openlinkrf/mobile/IanaSpecialRanges.kt" \
-  "$ROOT/app/src/main/java/com/openlinkrf/mobile/PublicDnsPolicy.kt" \
-  "$ROOT/app/src/main/java/com/openlinkrf/mobile/SystemProxyPolicy.kt" \
-  "$ROOT/app/src/main/java/com/openlinkrf/mobile/DownloadResumeStore.kt" \
-  "$ROOT/app/src/main/java/com/openlinkrf/mobile/DownloadEngine.kt" \
-  "$ROOT/app/src/main/java/com/openlinkrf/mobile/DownloadResumeProtocol.kt" \
-  "$ROOT/app/src/main/java/com/openlinkrf/mobile/DownloadCacheQuota.kt" \
-  "$ROOT/app/src/main/java/com/openlinkrf/mobile/DailyDownloadBudgetModel.kt" \
-  "$ROOT/app/src/main/java/com/openlinkrf/mobile/TransferSchedulerPolicy.kt" \
-  "$ROOT/app/src/main/java/com/openlinkrf/mobile/DownloadedFileManager.kt" \
-  "$ROOT/scripts/NetworkScoreTestRunner.kt" \
-  "$ROOT/scripts/CallConnectivityAdvisorTestRunner.kt" \
-  "$ROOT/scripts/NetworkDiagnosticTestRunner.kt" \
-  "$ROOT/scripts/DataOptimizerTestRunner.kt" \
-  "$ROOT/scripts/DiagnosticHistoryTestRunner.kt" \
-  "$ROOT/scripts/HotspotCatalogTestRunner.kt" \
-  "$ROOT/scripts/HotspotValidationTestRunner.kt" \
-  "$ROOT/scripts/LocalContentCacheTestRunner.kt" \
-  "$ROOT/scripts/DownloadPolicyTestRunner.kt" \
-  "$ROOT/scripts/DownloadEngineTestRunner.kt" \
-  "$ROOT/scripts/PublicDnsPolicyTestRunner.kt" \
-  "$ROOT/scripts/SystemProxyPolicyTestRunner.kt" \
-  "$ROOT/scripts/DownloadCacheQuotaTestRunner.kt" \
-  "$ROOT/scripts/DailyDownloadBudgetTestRunner.kt" \
-  "$ROOT/scripts/DownloadResumeProtocolTestRunner.kt" \
-  "$ROOT/scripts/TransferSchedulerPolicyTestRunner.kt" \
+
+# Early batches were staged at repository-root app/ and scripts/ before the
+# isolated android/P2.2-H layout existed. Resolve either location so the
+# combined verifier works with this deliberately partial import layout.
+resolve_file() {
+  local relative="$1"
+  if [[ -f "$ROOT/$relative" ]]; then
+    printf '%s\n' "$ROOT/$relative"
+  elif [[ -f "$REPO_ROOT/$relative" ]]; then
+    printf '%s\n' "$REPO_ROOT/$relative"
+  else
+    echo "Missing required test source in staging or repository-root layout: $relative" >&2
+    return 1
+  fi
+}
+
+sources=(
+  "app/src/main/java/com/openlinkrf/mobile/NetworkScore.kt"
+  "app/src/main/java/com/openlinkrf/mobile/CallConnectivityAdvisor.kt"
+  "app/src/main/java/com/openlinkrf/mobile/NetworkDiagnostic.kt"
+  "app/src/main/java/com/openlinkrf/mobile/DataOptimizer.kt"
+  "app/src/main/java/com/openlinkrf/mobile/DiagnosticHistoryModel.kt"
+  "app/src/main/java/com/openlinkrf/mobile/HotspotCatalog.kt"
+  "app/src/main/java/com/openlinkrf/mobile/HotspotValidationStore.kt"
+  "app/src/main/java/com/openlinkrf/mobile/LocalContentCache.kt"
+  "app/src/main/java/com/openlinkrf/mobile/DownloadPolicy.kt"
+  "app/src/main/java/com/openlinkrf/mobile/CidrRange.kt"
+  "app/src/main/java/com/openlinkrf/mobile/IanaSpecialRanges.kt"
+  "app/src/main/java/com/openlinkrf/mobile/PublicDnsPolicy.kt"
+  "app/src/main/java/com/openlinkrf/mobile/SystemProxyPolicy.kt"
+  "app/src/main/java/com/openlinkrf/mobile/DownloadResumeStore.kt"
+  "app/src/main/java/com/openlinkrf/mobile/DownloadEngine.kt"
+  "app/src/main/java/com/openlinkrf/mobile/DownloadResumeProtocol.kt"
+  "app/src/main/java/com/openlinkrf/mobile/DownloadCacheQuota.kt"
+  "app/src/main/java/com/openlinkrf/mobile/DailyDownloadBudgetModel.kt"
+  "app/src/main/java/com/openlinkrf/mobile/TransferSchedulerPolicy.kt"
+  "app/src/main/java/com/openlinkrf/mobile/DownloadedFileManager.kt"
+)
+runners=(
+  "NetworkScoreTestRunner"
+  "CallConnectivityAdvisorTestRunner"
+  "NetworkDiagnosticTestRunner"
+  "DataOptimizerTestRunner"
+  "DiagnosticHistoryTestRunner"
+  "HotspotCatalogTestRunner"
+  "HotspotValidationTestRunner"
+  "LocalContentCacheTestRunner"
+  "DownloadPolicyTestRunner"
+  "DownloadEngineTestRunner"
+  "PublicDnsPolicyTestRunner"
+  "SystemProxyPolicyTestRunner"
+  "DownloadCacheQuotaTestRunner"
+  "DailyDownloadBudgetTestRunner"
+  "DownloadResumeProtocolTestRunner"
+  "TransferSchedulerPolicyTestRunner"
+)
+
+resolved_sources=()
+for source in "${sources[@]}"; do
+  resolved_sources+=("$(resolve_file "$source")")
+done
+resolved_runners=()
+for runner in "${runners[@]}"; do
+  resolved_runners+=("$(resolve_file "scripts/$runner.kt")")
+done
+
+kotlinc "${resolved_sources[@]}" "${resolved_runners[@]}" \
   -include-runtime -d "$TMP/all-model-tests.jar"
-for runner in NetworkScoreTestRunnerKt CallConnectivityAdvisorTestRunnerKt NetworkDiagnosticTestRunnerKt DataOptimizerTestRunnerKt DiagnosticHistoryTestRunnerKt HotspotCatalogTestRunnerKt HotspotValidationTestRunnerKt LocalContentCacheTestRunnerKt DownloadPolicyTestRunnerKt DownloadEngineTestRunnerKt PublicDnsPolicyTestRunnerKt SystemProxyPolicyTestRunnerKt DownloadCacheQuotaTestRunnerKt DailyDownloadBudgetTestRunnerKt DownloadResumeProtocolTestRunnerKt TransferSchedulerPolicyTestRunnerKt; do
-  java -cp "$TMP/all-model-tests.jar" "com.openlinkrf.mobile.$runner"
+for runner in "${runners[@]}"; do
+  java -cp "$TMP/all-model-tests.jar" "com.openlinkrf.mobile.${runner}Kt"
 done
