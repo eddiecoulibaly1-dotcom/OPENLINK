@@ -20,12 +20,27 @@ class MainActivity : Activity() {
     private var callbackRegistered = false
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) = refresh()
-        override fun onLost(network: Network) = refresh()
+        override fun onAvailable(network: Network) {
+            runOnUiThread {
+                statusView.text = "Changement de réseau détecté"
+                detailsView.text = "Android vérifie les capacités du nouveau réseau…"
+            }
+        }
+
+        override fun onLost(network: Network) {
+            runOnUiThread {
+                statusView.text = "Réseau par défaut perdu"
+                detailsView.text = "En attente des informations du réseau actuellement sélectionné par Android."
+            }
+        }
+
         override fun onCapabilitiesChanged(
             network: Network,
             networkCapabilities: NetworkCapabilities
-        ) = refresh()
+        ) {
+            val snapshot = snapshotFrom(networkCapabilities)
+            runOnUiThread { render(snapshot) }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,6 +57,9 @@ class MainActivity : Activity() {
             runCatching {
                 connectivityManager.registerDefaultNetworkCallback(networkCallback)
                 callbackRegistered = true
+            }.onFailure {
+                statusView.text = "Surveillance réseau indisponible"
+                detailsView.text = "Android n'a pas permis d'enregistrer le suivi de connectivité."
             }
         }
         refresh()
@@ -116,33 +134,31 @@ class MainActivity : Activity() {
         val capabilities = network?.let {
             connectivityManager.getNetworkCapabilities(it)
         }
-
-        val snapshot = if (capabilities == null) {
-            NetworkSnapshot.from(hasNetwork = false)
-        } else {
-            NetworkSnapshot.from(
-                hasNetwork = true,
-                wifi = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),
-                cellular = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR),
-                ethernet = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET),
-                hasInternetCapability = capabilities.hasCapability(
-                    NetworkCapabilities.NET_CAPABILITY_INTERNET
-                ),
-                validated = capabilities.hasCapability(
-                    NetworkCapabilities.NET_CAPABILITY_VALIDATED
-                ),
-                notMetered = capabilities.hasCapability(
-                    NetworkCapabilities.NET_CAPABILITY_NOT_METERED
-                ),
-                notRoaming = capabilities.hasCapability(
-                    NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING
-                ),
-                vpn = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
-            )
-        }
-
-        runOnUiThread { render(snapshot) }
+        val snapshot = capabilities?.let(::snapshotFrom)
+            ?: NetworkSnapshot.from(hasNetwork = false)
+        render(snapshot)
     }
+
+    private fun snapshotFrom(capabilities: NetworkCapabilities): NetworkSnapshot =
+        NetworkSnapshot.from(
+            hasNetwork = true,
+            wifi = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),
+            cellular = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR),
+            ethernet = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET),
+            hasInternetCapability = capabilities.hasCapability(
+                NetworkCapabilities.NET_CAPABILITY_INTERNET
+            ),
+            validated = capabilities.hasCapability(
+                NetworkCapabilities.NET_CAPABILITY_VALIDATED
+            ),
+            notMetered = capabilities.hasCapability(
+                NetworkCapabilities.NET_CAPABILITY_NOT_METERED
+            ),
+            notRoaming = capabilities.hasCapability(
+                NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING
+            ),
+            vpn = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+        )
 
     private fun render(snapshot: NetworkSnapshot) {
         if (snapshot.transport == NetworkTransport.NONE) {
