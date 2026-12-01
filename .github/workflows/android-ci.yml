@@ -5,31 +5,41 @@ on:
     branches: [main, master]
     paths:
       - 'android/P2.2-H/**'
+      - 'android/OPENLINK-Demo/**'
       - '.github/workflows/android-ci.yml'
   pull_request:
     paths:
       - 'android/P2.2-H/**'
+      - 'android/OPENLINK-Demo/**'
       - '.github/workflows/android-ci.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
-  source-import-check:
+  detect-projects:
     runs-on: ubuntu-latest
+    outputs:
+      full_engine: ${{ steps.filter.outputs.full_engine }}
+      diagnostic_mvp: ${{ steps.filter.outputs.diagnostic_mvp }}
     steps:
       - uses: actions/checkout@v4
-      - name: Require full Android source import
-        run: |
-          if [ ! -f android/P2.2-H/settings.gradle.kts ]; then
-            echo "::error::Full OPENLINK source import missing. Extract the prototype under android/P2.2-H/ and push it."
-            exit 1
-          fi
+      - name: Detect changed Android project
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            full_engine:
+              - 'android/P2.2-H/**'
+            diagnostic_mvp:
+              - 'android/OPENLINK-Demo/**'
 
-  build-debug:
-    needs: source-import-check
+  build-full-engine:
+    needs: detect-projects
+    if: needs.detect-projects.outputs.full_engine == 'true'
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: android/P2.2-H
     steps:
       - uses: actions/checkout@v4
       - name: Set up Java 17
@@ -38,17 +48,76 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
+      - name: Install Android SDK platform and build tools
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          yes | sdkmanager --licenses >/dev/null
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Install Android SDK platform and build tools
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Static source checks
+        working-directory: android/P2.2-H
         run: ./scripts/verify_source.sh
       - name: Android unit tests and debug build
-        run: gradle testDebugUnitTest assembleDebug
-      - uses: actions/upload-artifact@v4
+        working-directory: android/P2.2-H
+        run: gradle --no-daemon testDebugUnitTest assembleDebug
+      - name: Upload full-engine debug APK
+        uses: actions/upload-artifact@v4
         with:
-          name: openlink-rf-mobile-debug-apk
+          name: openlink-rf-mobile-full-engine-debug-apk
           path: android/P2.2-H/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  build-diagnostic-mvp:
+    needs: detect-projects
+    if: needs.detect-projects.outputs.diagnostic_mvp == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify diagnostic MVP structure
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT="android/OPENLINK-Demo"
+          test -f "$PROJECT/settings.gradle.kts"
+          test -f "$PROJECT/app/build.gradle.kts"
+          test -f "$PROJECT/app/src/main/AndroidManifest.xml"
+          test -f "$PROJECT/app/src/main/java/com/openlinkrf/mobile/MainActivity.kt"
+          test -f "$PROJECT/app/src/test/java/com/openlinkrf/mobile/NetworkSnapshotTest.kt"
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK platform and build tools
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          yes | sdkmanager --licenses >/dev/null
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Run unit tests and build debug APK
+        working-directory: android/OPENLINK-Demo
+        run: gradle --no-daemon clean testDebugUnitTest assembleDebug
+      - name: Verify APK and calculate checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/OPENLINK-Demo/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          sha256sum "$APK" | tee android/OPENLINK-Demo/app/build/outputs/apk/debug/SHA256SUMS.txt
+      - name: Upload installable diagnostic APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: OPENLINK-RF-Mobile-diagnostic-debug-apk
+          path: |
+            android/OPENLINK-Demo/app/build/outputs/apk/debug/app-debug.apk
+            android/OPENLINK-Demo/app/build/outputs/apk/debug/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
