@@ -35,5 +35,5 @@ fun main() {
     test("wifi-only wins over measured permission") { check(DownloadPolicy.evaluate(base().copy(metered = true, wifiOnly = true, allowMetered = true)).decision == TransferDecision.DEFER) }
     test("connected constraint only for explicit measured use") { check(DownloadPolicy.evaluate(base().copy(wifiOnly = false, allowMetered = true)).networkConstraint == WorkNetworkConstraint.CONNECTED) }
     test("daily budget exact boundary allowed") { check(DownloadPolicy.evaluate(base().copy(expectedBytes = 10, dailyBudgetRemainingBytes = 10)).decision == TransferDecision.ALLOW_NOW) }
-    println("${passed} download policy tests passed")
+    println("$passed download policy tests passed")
 }
