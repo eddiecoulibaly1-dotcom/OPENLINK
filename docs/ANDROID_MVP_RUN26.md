@@ -8,7 +8,12 @@ Date: 2026-12-01
 - Version 0.3.0 code is staged in `feature/android-diagnostic-mvp`.
 - Latest source commit for this feature: `d50467144abb8f5bf42c5f7bba9691e95a286cce` (probe disclosure correction).
 - Documentation commit: `b0074f7db71686ce780d79f7dfc4364448dff6e9`.
-- Android CI Run 38 `46709517258` started for the source commit; project detection passed, build job is in progress. No v0.3 APK is verified yet.
+- Android CI Run 38 `46709517258` started for the source commit; project detection passed, build job is in progress. Verified v0.3 artifact:
+- Artifact ID `15522440283`, name `OPENLINK-RF-Mobile-diagnostic-debug-apk`.
+- Artifact ZIP SHA-256 `2f61c4200e783502a1fbf8c24965473600387d3aae99940c00cf2c9adb8a6ec9`; expires 2026-12-31T18:01:13Z.
+- APK size 2,389,665 bytes; SHA-256 `f6e7d3b438f50ded0135ee71ef9f5e33ffcc5719be8592cf1cb7bb55a53a9286`.
+- Artifact was downloaded, internal SHA-256 matched, and APK ZIP structure (manifest, DEX, resources) inspected.
+- Local delivery file `/mnt/data/OPENLINK_RF_Mobile_0.3.0.apk` plus checksum created.
 - Run 29 `46708412315` v0.2.0 succeeded and its APK is verified; it remains available as the previous version.
 
 ## Implemented in 0.3.0: user-consented HTTPS reachability probe
@@ -29,7 +34,7 @@ Privacy disclosure in the UI and README now states that the endpoint may receive
 
 - 12/12 local Kotlin policy/classification harness checks passed: 7 NetworkAdvisor cases and 5 HTTPS response classification/endpoint cases.
 - This is a standalone Kotlin logic harness, not a Gradle/JUnit or Android-device test.
-- Run 38 must verify actual Gradle JUnit and assembleDebug before the 0.3 APK is delivered.
+- Run 38 completed successfully: JUnit, assembleDebug, APK checksum and artifact upload all PASS.
 - No physical phone/ADB accessible; installation and live network behavior remain unverified.
 
 ## Fresh official research
