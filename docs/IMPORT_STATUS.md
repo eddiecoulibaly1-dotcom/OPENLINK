@@ -3,13 +3,14 @@
 - Repository: https://github.com/eddiecoulibaly1-dotcom/OPENLINK
 - Default branch: `main`; latest verified head: `adefc28721d1947fd1507507d76ed80b2aa2e870`.
 - The main tree still does not contain `android/P2.2-H/`; the complete app is not yet imported.
-- Preferred source bundle: `OPENLINK_RF_Mobile_P2_2_H_UIDT_Policy_ProxySafe.zip`, 113 regular files, ZIP integrity verified, SHA-256 `8d243e7e4779bffc1d7aa256e5d0284937a281ea0435956fdabf9286e0b1298d`.
+- Preferred source bundle: `OPENLINK_RF_Mobile_P2_2_H_UIDT_Policy_ProxySafe.zip`, 113 regular files, ZIP integrity verified, SHA-256 `87eafc420846308fadc11e1aa26c6a80f3ca60f13b1552948ecebcfc49de2f6a`.
 - Earlier 110-file original/K2 archives are superseded. The import helper deliberately rejects them because they contain the previous explicit `.proxy(Proxy.NO_PROXY)` transport that could bypass a system proxy.
-- Run 21 adds `SystemProxyPolicy.kt`: direct DNS-pinned transport is allowed only when Android's default `ProxySelector` explicitly returns DIRECT. HTTP/SOCKS proxy routes, mixed routes, empty routes and selector errors fail closed. Seven regression tests cover this policy.
-- Combined standalone model suite: 240 assertions passed. Python invariants, WorkManager/OkHttp stub compilation and MainActivity parser each passed independently. The combined `verify_source.sh` orchestration did not complete within the execution limit; no aggregate pass is claimed.
+- Run 21 adds `SystemProxyPolicy.kt`: direct DNS-pinned transport is allowed only when Android's default `ProxySelector` explicitly returns DIRECT. HTTP/SOCKS proxy routes, mixed routes, empty routes, missing selector and selector errors fail closed. Seven regression tests cover this policy.
+- Combined standalone model suite: 240 assertions passed (233 existing + 7 proxy-policy assertions), exit code 0.
+- `verify_source.py`, WorkManager/OkHttp stub compilation and MainActivity parser each passed independently. The combined `verify_source.sh` orchestration did not complete within the execution limit; no aggregate pass is claimed.
 - New staging branch: `import/full-p2-2-h`. It contains `scripts/import-p2-2-h.sh`, Run 20/21 reports and this import status. It does not yet contain the full `android/P2.2-H/` source directory.
 - The helper was tested in a disposable local Git repository: it imported exactly 113 files and committed locally; it rejected the superseded K2 archive with exit code 3. These tests used `--skip-push`; no GitHub push was claimed.
-- The helper requires a clean working tree, validates the exact Run 21 archive checksum and 113-file count, checks key project files, refuses overwrite, and imports under `android/P2.2-H/`.
+- The helper requires a clean working tree, validates the exact final Run 21 archive checksum and 113-file count, checks key project files, refuses overwrite, and imports under `android/P2.2-H/`.
 - The local GitHub connector can write text files but cannot transfer a local binary ZIP; local container DNS cannot resolve `github.com`, so direct Git push is unavailable.
 
 ## CI and PR state
