@@ -1,16 +1,18 @@
 # GitHub source import — status (2026-12-01)
 
 - Repository: https://github.com/eddiecoulibaly1-dotcom/OPENLINK
-- Branch: `main` (repository initialized)
-- Current complete local archive: `OPENLINK_RF_Mobile_P2_2_I_Android16_QuotaPolicy.zip`
-- Archive SHA-256: `d02d0258d91652aaa8d7bd82902a2ba5be550a363980224610a8a4f4e35b11ff`
-- Archive contains 113 source/document/script files (142 entries including directory records).
-- Previous P2.2-H archive SHA-256: `d70cdae0f27d786a9ba58a9672afbc78f972529228e11dabcbbb0adbf22f3049` (110 files).
-- A small P2.2-I scheduler-policy module, focused test runner and research note have been committed under `prototype/p2.2-i/` (partial import, not the full app).\n- **Full source import remains pending.** The GitHub connector supports text-file commits but no bulk upload of a local archive. Container networking also cannot resolve github.com for a direct git push.
-- CI will fail fast with a clear source-missing error until the full source is extracted under `android/P2.2-H/`.
+- Default branch: `main`
+- Verified local archive this run: `OPENLINK_RF_Mobile_P2_2_H_UIDT_Policy.zip`
+- SHA-256: `d70cdae0f27d786a9ba58a9672afbc78f972529228e11dabcbbb0adbf22f3049`
+- Archive contains 110 files (139 ZIP entries including directories); extracted size 424,474 bytes.
+- The repository currently has partial standalone policy modules only. The P2.2-H scheduler-policy slice exists on branch `import/p2-2-h-scheduler-policy`; P2.2-I network-access advisor remains a draft PR #2.
+- The local archive is present in the current working runtime, but GitHub connector APIs available here accept UTF-8 text files/Git objects and do not offer local binary ZIP upload. Container network DNS cannot resolve `github.com`, so direct git push is also unavailable.
+- **Full source import is still blocked.** CI `source-import-check` fails because `android/P2.2-H/settings.gradle.kts` is absent; the Android build job is skipped.
+- This run verified 233 focused model tests from the archive. A K2-style worker stub compilation passed; Android SDK/Gradle/device validation is not available here.
 
-## Recommended local import
-1. Download the P2.2-I ZIP from this conversation.
-2. Extract its `OPENLINK_RF_Mobile_P2_2_H` directory as `android/P2.2-H` in the repository clone.
-3. Commit/push all files, including Gradle files, app, docs, scripts, tests.
-4. Check the Android CI run and APK artifact. No build or device connectivity is claimed before this.
+## Next steps
+1. Import the full archive preserving its project tree under `android/P2.2-H/` (or an agreed Android source root).
+2. Run CI with JDK 17, Android SDK platform 35/build tools 35.0.0, Gradle 8.9; fix failures.
+3. Publish the debug APK only after successful CI build, then install on a real Android phone and test authorized connectivity.
+
+See `docs/RUN19_REPORT.md` for the cycle evidence.
