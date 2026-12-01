@@ -14,7 +14,9 @@ data class NetworkSnapshot(
     val validated: Boolean,
     val meteredOrUnknown: Boolean,
     val roaming: RoamingState,
-    val vpnActive: Boolean
+    val vpnActive: Boolean,
+    val estimatedDownstreamKbps: Int?,
+    val estimatedUpstreamKbps: Int?
 ) {
     companion object {
         fun from(
@@ -26,7 +28,9 @@ data class NetworkSnapshot(
             validated: Boolean = false,
             notMetered: Boolean = false,
             notRoaming: Boolean = false,
-            vpn: Boolean = false
+            vpn: Boolean = false,
+            estimatedDownstreamKbps: Int = 0,
+            estimatedUpstreamKbps: Int = 0
         ): NetworkSnapshot {
             if (!hasNetwork) {
                 return NetworkSnapshot(
@@ -35,7 +39,9 @@ data class NetworkSnapshot(
                     validated = false,
                     meteredOrUnknown = true,
                     roaming = RoamingState.NOT_APPLICABLE,
-                    vpnActive = false
+                    vpnActive = false,
+                    estimatedDownstreamKbps = null,
+                    estimatedUpstreamKbps = null
                 )
             }
 
@@ -58,7 +64,9 @@ data class NetworkSnapshot(
                 validated = validated,
                 meteredOrUnknown = !notMetered,
                 roaming = roaming,
-                vpnActive = vpn
+                vpnActive = vpn,
+                estimatedDownstreamKbps = estimatedDownstreamKbps.takeIf { it > 0 },
+                estimatedUpstreamKbps = estimatedUpstreamKbps.takeIf { it > 0 }
             )
         }
     }
