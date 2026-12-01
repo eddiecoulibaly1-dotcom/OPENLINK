@@ -41,3 +41,8 @@ Import has advanced to **16/113 files** (Batch 04 adds the pure HTTPS probe resu
 
 ### Run 30 progress
 Import is now **19/113** files. Batch 05 adds a local diagnostic-history model and tests; 8/8 Kotlin model assertions pass. Export is schema-versioned and excludes SSID/IP/MAC/location/subscriber identifiers; retention 7 days, cap 50 records. Full Android engine remains incomplete/non-buildable.
+
+
+### Run 31 progress — Batch 06
+
+The partial import now contains **23/113 files**. Batch 06 adds the conservative `DataOptimizer` advice model, six JUnit cases, a standalone runner and script. Local source runner: **7/7 PASS**. Source and test blobs were read-back verified against the archive. This module recommends data-saving behavior only; it does not alter Android settings or initiate transfers. Full Gradle engine and physical-device validation remain pending.
