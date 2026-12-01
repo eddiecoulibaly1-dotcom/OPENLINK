@@ -64,3 +64,19 @@
 1. Batch06: import `DataOptimizer.kt`, runner and JUnit tests; hash-check source and run the model tests.
 2. Continue independent utility/model imports and keep count.
 3. Full source upload/direct push and real device validation remain blockers.
+
+
+## Run 31 update — 2026-12-01 20:20 UTC
+
+- Batch 06 imported `DataOptimizer.kt`, its JUnit test source, standalone runner and shell script: 4 files, source/test Git blob SHAs matched the original verified ZIP.
+- Local Kotlin runner executed against archive source: **7/7 PASS**.
+- Import total: **23/113 files** (20.4%); full Gradle project still incomplete.
+- DataOptimizer offers advice only; no system settings changes or transfer starts. Metered and Data Saver conditions are treated conservatively.
+- Official Android Data Saver and NetworkCapabilities guidance reviewed: https://developer.android.com/develop/connectivity/network-ops/data-saver and https://developer.android.com/develop/connectivity/network-ops/reading-network-state.
+- Run 50 diagnostic CI verified: all build/test/artifact steps passed, full-engine job skipped. Artifact metadata verified; no fresh APK bytes/checksum download or physical-device test this cycle.
+- Full archive upload and direct container push remain unavailable. Source batches continue through GitHub text-file API with read-back verification.
+
+### Next
+1. Continue Batch 07 with the next cohesive source/test group.
+2. Add imported model policies to a reproducible partial-source verifier.
+3. Keep full-engine CI/APK and phone testing marked blocked until complete source and device access are available.
