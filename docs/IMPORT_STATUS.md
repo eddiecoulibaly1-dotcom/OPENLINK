@@ -564,3 +564,13 @@ Links:
 - Model Run 72: https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46841742131
 - Artifact: https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46841742317/artifacts/15584072444
 - Batch 36 report: https://github.com/eddiecoulibaly1-dotcom/OPENLINK/blob/import/full-p2-2-h/android/P2.2-H/docs/UIDT_BATCH_36.md
+
+
+### Batch 36 docs-only confirmation — Run 56 / Run 73 (2026-12-02 UTC)
+
+- Report update commit tested: a8d33e88e828a7e4826edda7f17cf54d629184b4. It changes Batch 36 documentation only; no application source changes after the Run55 code commit.
+- Android Run 56 [46842184417](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46842184417): **SUCCESS**. Source verifier, testDebugUnitTest, assembleDebug, SHA-256 and artifact upload passed. Gradle: BUILD SUCCESSFUL in 1m 31s.
+- Model Run 73 [46842184429](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46842184429): **SUCCESS**; 313 PASS lines, 0 FAIL; destination-lock runner 10/10 PASS.
+- Latest artifact ID 15583909522, ZIP size 3,283,841 bytes, ZIP SHA-256 926bcdd9f2c2282c3636aeceed068f020122a471ba661aec5ec4194507374ec3. Independently downloaded; outer ZIP and APK ZIP integrity passed.
+- APK remains 0.5.0-alpha.14 / versionCode 18, size 9,283,536 bytes. Embedded and independently calculated SHA-256: 801b047b7c67ca2a9c586b6e5d19411bc6d519aeb655809828ab83e55ed7f4e0. Artifact expires 2026-12-16T08:34:09Z.
+- The root status update is documentation-only. No code, main, production, signing, secrets, or release changes.
