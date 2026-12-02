@@ -80,8 +80,8 @@ fi
 grep -Fq 'DownloadDestinationLock.tryAcquire(request.destination)' app/src/main/java/com/openlinkrf/mobile/DownloadEngine.kt
 grep -Fq 'DownloadDestinationLock.tryAcquire(target)' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
 grep -Fq 'DownloadDestinationLock.tryAcquire(target)' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt
-grep -Fq 'DownloadCacheCoordinator.tryReserve(directory, target, expectedBytes, StatFs(directory.absolutePath).availableBytes)' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
-grep -Fq 'DownloadCacheCoordinator.tryReserve(directory, target, maximumBytes, StatFs(directory.absolutePath).availableBytes)' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt
+grep -Fq 'DownloadCacheCoordinator.tryReserve(directory, target, expectedBytes, StatFs(directory.absolutePath).availableBytes, File(applicationContext.filesDir, "openlink_cache_reservations"))' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
+grep -Fq 'DownloadCacheCoordinator.tryReserve(directory, target, maximumBytes, StatFs(directory.absolutePath).availableBytes, File(appContext.filesDir, "openlink_cache_reservations"))' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt
 grep -Fq 'cacheLease.commit(result.bytes.coerceAtLeast(1L)' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
 grep -Fq 'cacheLease.commit(result.bytes.coerceAtLeast(1L)' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt
 grep -Fq 'DownloadCacheCoordinatorTestRunner' scripts/run_all_model_tests.sh
@@ -190,4 +190,6 @@ grep -Fq 'pruneStale(root, stored)' app/src/main/java/com/openlinkrf/mobile/Down
 grep -Fq 'aggregate cache quota is enforced across processes' scripts/DownloadCacheCoordinatorTestRunner.kt
 grep -Fq 'stale reservation is pruned after process death' scripts/DownloadCacheCoordinatorTestRunner.kt
 
+grep -Fq 'File(applicationContext.filesDir, "openlink_cache_reservations")' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
+grep -Fq 'File(appContext.filesDir, "openlink_cache_reservations")' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt
 echo "OPENLINK P2.2-H source integration checks: PASS"
