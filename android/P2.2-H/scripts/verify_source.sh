@@ -245,6 +245,8 @@ grep -Fq 'symbolic cache ledger directory fails closed' scripts/DownloadCacheCoo
 grep -Fq 'persistent cache ledger can live outside the evictable payload directory' scripts/DownloadCacheCoordinatorTestRunner.kt
 grep -Fq 'DownloadCacheCoordinatorTestRunner: $passed/24 PASS' scripts/DownloadCacheCoordinatorTestRunner.kt
 grep -Fq 'WorkStopReasonFormatter.label(stopReason)' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
+grep -Fq 'JobSchedulerStopReasonFormatter.label(Build.VERSION.SDK_INT, stopReason)' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
+grep -Fq 'JobSchedulerStopReasonFormatterTestRunner' scripts/run_all_model_tests.sh
 grep -Fq 'info.stopReason' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
 grep -Fq 'Build.VERSION.SDK_INT >= Build.VERSION_CODES.S' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
 grep -Fq 'editor.commit()' app/src/main/java/com/openlinkrf/mobile/UidtDownloadScheduler.kt
