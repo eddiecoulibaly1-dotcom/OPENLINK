@@ -85,6 +85,12 @@ grep -Fq 'filter { it.targetPath !in partialTargets }' app/src/main/java/com/ope
 grep -Fq 'orphan partial payloads count against bytes' scripts/DownloadCacheQuotaTestRunner.kt
 grep -Fq 'orphan partial payloads count against shared reservations' scripts/DownloadCacheCoordinatorTestRunner.kt
 grep -Fq 'orphanPartialPayloadsCountAgainstSharedQuota' app/src/test/java/com/openlinkrf/mobile/DownloadCacheCoordinatorTest.kt
+grep -Fq 'DownloadDiskSpacePolicy.plan' app/src/main/java/com/openlinkrf/mobile/DownloadCacheCoordinator.kt
+grep -Fq 'remainingDiskBytes' app/src/main/java/com/openlinkrf/mobile/DownloadCacheCoordinator.kt
+grep -Fq 'StatFs(directory.absolutePath).availableBytes' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
+grep -Fq 'StatFs(directory.absolutePath).availableBytes' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt
+grep -Fq 'disk preflight models old target plus only the remaining partial payload' scripts/DownloadCacheCoordinatorTestRunner.kt
+grep -Fq 'diskPreflightCountsOldTargetAndOnlyRemainingPartialBytes' app/src/test/java/com/openlinkrf/mobile/DownloadCacheCoordinatorTest.kt
 grep -Fq 'DownloadCacheCoordinator.kt' scripts/compile_worker_stubs.sh
 grep -Fq 'DownloadDestinationLockTestRunner' scripts/run_all_model_tests.sh
 grep -Fq 'androidx.work:work-runtime-ktx:2.12.0' app/build.gradle.kts
