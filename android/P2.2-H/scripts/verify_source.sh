@@ -20,6 +20,7 @@ required=(
   "scripts/DailyDownloadBudgetStoreTestRunner.kt"
   "scripts/run_daily_budget_store_tests.sh"
   "scripts/test-stubs/android/content/Context.kt"
+  "app/src/main/java/com/openlinkrf/mobile/DownloadCacheReservationLedger.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadCacheCoordinator.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadCacheQuota.kt"
   "scripts/DownloadCacheQuotaTestRunner.kt"
