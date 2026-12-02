@@ -48,6 +48,13 @@ required=(
   "app/src/main/java/com/openlinkrf/mobile/ProcessExitDiagnostics.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadRecoveryAdvisor.kt"
   "app/src/main/java/com/openlinkrf/mobile/JobSchedulerStopReasonFormatter.kt"
+  "app/src/main/java/com/openlinkrf/mobile/JobSchedulerPendingReasonFormatter.kt"
+  "app/src/main/java/com/openlinkrf/mobile/JobSchedulerPendingReasonReader.kt"
+  "app/src/test/java/com/openlinkrf/mobile/JobSchedulerPendingReasonFormatterTest.kt"
+  "scripts/JobSchedulerPendingReasonTestRunner.kt"
+  "scripts/android-stubs/android/app/job/JobScheduler.kt"
+  "scripts/android-stubs/android/os/Build.kt"
+  "scripts/run_job_scheduler_pending_reason_tests.sh"
   "app/src/test/java/com/openlinkrf/mobile/JobSchedulerStopReasonFormatterTest.kt"
   "scripts/JobSchedulerStopReasonFormatterTestRunner.kt"
   "scripts/run_job_scheduler_stop_reason_tests.sh"
@@ -246,6 +253,9 @@ grep -Fq 'persistent cache ledger can live outside the evictable payload directo
 grep -Fq 'DownloadCacheCoordinatorTestRunner: $passed/24 PASS' scripts/DownloadCacheCoordinatorTestRunner.kt
 grep -Fq 'WorkStopReasonFormatter.label(stopReason)' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
 grep -Fq 'JobSchedulerStopReasonFormatter.label(Build.VERSION.SDK_INT, stopReason)' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
+grep -Fq 'JobSchedulerPendingReasonReader.read(applicationContext, uidtId)' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
+grep -Fq 'JobSchedulerPendingReasonFormatter.label(Build.VERSION.SDK_INT, reason)' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
+grep -Fq 'getPendingJobReason(jobId)' app/src/main/java/com/openlinkrf/mobile/JobSchedulerPendingReasonReader.kt
 grep -Fq 'JobSchedulerStopReasonFormatterTestRunner' scripts/run_all_model_tests.sh
 grep -Fq 'info.stopReason' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
 grep -Fq 'Build.VERSION.SDK_INT >= Build.VERSION_CODES.S' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
