@@ -708,3 +708,17 @@ Voir rapport Batch 41 : docs/UIDT_BATCH_41.md.
 - Aucun changement de main, production, secrets, signature, release ou état de fusion.
 
 Voir docs/UIDT_BATCH_41.md.
+
+
+### Batch 42 — diagnostic local des fins de processus Android (2026-12-02 UTC)
+
+- Ajout de `ProcessExitDiagnostics.kt` (modèle JVM pur) et `ApplicationExitInfoReader.kt` (lecture `ActivityManager.getHistoricalProcessExitReasons` pour le seul package OPENLINK, API 30+, cinq entrées maximum).
+- MainActivity affiche un historique local et actualisable. Les horodatages invalides sont rejetés, les descriptions Android sont nettoyées et plafonnées à 180 caractères ; aucun PID, trace ANR/tombstone, process-state payload ou téléversement n'est utilisé.
+- Les motifs sont interprétés de façon conservatrice. `REASON_USER_REQUESTED` ne prouve pas un arrêt UIDT via Task Manager ; les raisons App Freezer (API 33) et package update/state (API 34) sont API-gated.
+- Ajout de six tests JUnit et d'un runner autonome. Runner Kotlin/JVM local : **19/19 PASS** (Kotlin 1.9.0, JDK 21). Le modèle et le runner ont été compilés et exécutés localement.
+- Version staging portée à `0.5.0-alpha.19`, versionCode `23`. Commit correctif MainActivity : `db35f20ae1b1daae5241d618ff16372fce5115d2`.
+- CI alpha.19 non confirmée : statuts combinés vides et aucun run PR associé au commit ; aucun APK alpha.19 revendiqué. Dernier APK vérifié : alpha.18, Run 65, artefact `15612381068`.
+- Le ZIP local `OPENLINK-P2.2-H-Run-46814583755.zip` est un artefact APK-only (2 entrées : app-debug.apk et checksum), SHA-256 `fbb4707d7fc3178346870248c1dcc619ce039238801260e8f0f1d1eae0d65225`, et non l'archive ProxySafe 113 fichiers. L'archive source exacte reste absente.
+- `main` reste `f20f7f3a2fbcee7e21fd0b302c34547e372a8669`; aucune fusion, aucun changement de production, signature ou secret. PR #2/#4/#5 ouvertes, brouillon et non fusionnées ; Issue #3 ouverte.
+
+Voir `docs/UIDT_BATCH_42.md`.
