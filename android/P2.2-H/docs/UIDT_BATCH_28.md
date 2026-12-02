@@ -18,9 +18,13 @@ The alpha.8 JobService posted its UIDT progress notification before checking tha
 
 ## Validation
 
-- Standalone Kotlin/JVM policy runner: 4/4 PASS (local).
-- Shell syntax validation: PASS.
-- Android Gradle `testDebugUnitTest` and `assembleDebug`: triggered by the branch commit; results must be checked before declaring the new APK available.
+- CI standalone Kotlin/JVM policy runner: 4/4 PASS.
+- CI shell-script syntax validation: PASS.
+- Android Gradle `testDebugUnitTest` and `assembleDebug`: PASS in Run 14 (`46798796529`) with JDK 17, SDK 35 / Build Tools 35.0.0 and Gradle 8.9.
+- Model/adapters Run 14 (`46798796841`): SUCCESS, 281 PASS output lines including the new 4/4 UIDT preflight runner; pinned OkHttp tests and Worker/transport stub compilation also passed.
+- Artifact `15566040729`, ZIP SHA-256 `6ef7b77dfd63ab281f0da0c7c07d9f9bbabf3be133256c4de5112bb58739912d`. Downloaded ZIP integrity PASS.
+- APK size 9,211,312 bytes; embedded and independently calculated SHA-256 `7633524701c36cbf9eb1aed7c071c7f47b5a5cf87f112270dbd9e01e449ab5f0`; APK ZIP integrity PASS; manifest, DEX and resources present.
+- Verified delivery: `OPENLINK_RF_Mobile_P2.2-H_0.5.0-alpha.9_Run14.apk` and adjacent `.sha256`.
 - No physical Android device/ADB was available; notification behavior and Task Manager stop/retry still need Android 14+ / Android 16 device acceptance.
 
 ## Safety
