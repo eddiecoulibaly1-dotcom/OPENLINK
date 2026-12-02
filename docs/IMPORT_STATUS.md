@@ -458,3 +458,25 @@ Official Android references checked this cycle:
 - ExistingWorkPolicy conflict semantics: https://developer.android.com/reference/androidx/work/ExistingWorkPolicy
 - User-initiated data transfer jobs and stop/retry requirements: https://developer.android.com/develop/background-work/background-tasks/uidt
 - Android 16 job resource limits: https://developer.android.com/about/versions/16/behavior-changes-all
+
+
+## Run 32 / Batch 34 — Resumable partial payload quota accounting (2026-12-02 UTC)
+
+- `DownloadCacheQuota.plan` now counts persisted `.<target>.resume.part` payload bytes and file slots, so valid partials left after process death/Task Manager stop cannot disappear from quota planning.
+- A partial belonging to the requested target shares the incoming replacement slot; partial payloads are never automatic LRU victims. A completed `.bin` with a partial sibling is protected until that resumable state is resolved.
+- Symbolic links are excluded from payload accounting. Only completed `.bin` entries without partial siblings are eligible for LRU eviction.
+- No partial or resume metadata is automatically deleted. If orphan partials exhaust the quota, new reservations fail closed; explicit discard remains available.
+- App version: `0.5.0-alpha.12`, versionCode 16.
+- Local Kotlin/JVM tests: quota runner **11/11 PASS**; coordinator runner **10/10 PASS**. Added JUnit case `orphanPartialPayloadsCountAgainstSharedQuota`; real Android JUnit/build CI remains pending.
+- Source verifier now enforces partial-file accounting, symlink exclusion, sibling protection and regression coverage.
+- No new APK is claimed until GitHub Android/model workflows complete and the artifact is downloaded and independently checked.
+- The original ProxySafe 113-file ZIP and expected SHA-256 remain unavailable; full archive path/hash reconciliation is still incomplete. Tree blob counts are not a substitute.
+- No physical device/ADB: installation, Android 14/16 UIDT, Task Manager stop/retry, notifications, captive portal and live Wi-Fi/mobile tests remain untested.
+- `main` remains unchanged; PR #4 and PR #5 remain open/draft/unmerged. No production, release signing, secrets or default-branch changes.
+
+See `android/P2.2-H/docs/UIDT_BATCH_34.md`.
+
+Official Android references checked this cycle:
+- UIDT stop, Task Manager process termination, retry and persistent-state requirements: https://developer.android.com/develop/background-work/background-tasks/uidt
+- WorkManager unique-work conflict policies: https://developer.android.com/develop/background-work/background-tasks/persistent/how-to/manage-work
+- Android app-private cache/security guidance: https://developer.android.com/privacy-and-security/security-best-practices
