@@ -78,8 +78,15 @@ class OpenLinkDownloadWorker(context: Context, parameters: WorkerParameters) : W
         val metadataPrefs = applicationContext.getSharedPreferences("openlink_download_metadata", Context.MODE_PRIVATE)
         val previous = HttpCacheValidators(metadataPrefs.getString("$key.etag", null), metadataPrefs.getString("$key.modified", null))
         val budgetStore = DailyDownloadBudgetStore(applicationContext)
+        val workId = id.toString()
         val budgetSnapshot = budgetStore.snapshot()
-        if (expectedBytes > budgetSnapshot.remainingBytes) return Result.failure(Data.Builder().putString("reason", "Budget data quotidien insuffisant : ${budgetSnapshot.remainingBytes} octets disponibles.").build())
+        val existingBudgetReservation = budgetSnapshot.reservations[workId]
+        if (existingBudgetReservation == null && expectedBytes > budgetSnapshot.remainingBytes) {
+            return Result.failure(Data.Builder().putString("reason", "Budget data quotidien insuffisant : ${budgetSnapshot.remainingBytes} octets disponibles.").build())
+        }
+        if (existingBudgetReservation != null && existingBudgetReservation.amountBytes != expectedBytes) {
+            return Result.failure(Data.Builder().putString("reason", "La réservation persistante ne correspond plus au plafond de ce travail.").build())
+        }
 
         fun policySnapshot(): DownloadPolicyInput {
             val cm = applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -123,7 +130,6 @@ class OpenLinkDownloadWorker(context: Context, parameters: WorkerParameters) : W
         try {
         // User-entered size is a hard payload cap. Reservations prevent concurrent jobs overspending the daily budget.
         // Eviction is postponed until a successful replacement so failed transfers do not erase older cached files.
-        val workId = id.toString()
         if (!budgetStore.reserve(workId, expectedBytes)) return Result.failure(Data.Builder().putString("reason", "Budget journalier épuisé ou déjà réservé par un autre téléchargement.").build())
         val resumeBaseBytes = DownloadResumeStore.load(target, url, expectedBytes)?.partialBytes ?: 0L
         setProgressAsync(Data.Builder().putLong("bytes_received", resumeBaseBytes).putLong("expected_bytes", expectedBytes).build())

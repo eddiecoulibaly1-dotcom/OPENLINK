@@ -1,6 +1,9 @@
 package android.content
 
-open class Context {
+import java.io.File
+import java.nio.file.Files
+
+open class Context(val filesDir: File = Files.createTempDirectory("openlink-stub-files-").toFile()) {
     private val prefs = mutableMapOf<String, SharedPreferences>()
     fun getSharedPreferences(name: String, mode: Int): SharedPreferences = prefs.getOrPut(name) { SharedPreferences() }
     companion object { const val MODE_PRIVATE = 0 }

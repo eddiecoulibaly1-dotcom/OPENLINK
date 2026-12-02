@@ -15,6 +15,11 @@ required=(
   "app/src/test/java/com/openlinkrf/mobile/CidrRangeTest.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadEngine.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadDestinationLock.kt"
+  "app/src/main/java/com/openlinkrf/mobile/DailyDownloadBudgetLedger.kt"
+  "app/src/test/java/com/openlinkrf/mobile/DailyDownloadBudgetLedgerTest.kt"
+  "scripts/DailyDownloadBudgetStoreTestRunner.kt"
+  "scripts/run_daily_budget_store_tests.sh"
+  "scripts/test-stubs/android/content/Context.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadCacheCoordinator.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadCacheQuota.kt"
   "scripts/DownloadCacheQuotaTestRunner.kt"
@@ -160,5 +165,18 @@ grep -Fq "a different process cannot lock the same destination" scripts/Download
   echo "::error::Cross-process lock regression case missing."
   exit 1
 }
+
+
+daily_budget_store="app/src/main/java/com/openlinkrf/mobile/DailyDownloadBudgetStore.kt"
+daily_budget_ledger="app/src/main/java/com/openlinkrf/mobile/DailyDownloadBudgetLedger.kt"
+daily_budget_runner="scripts/DailyDownloadBudgetStoreTestRunner.kt"
+grep -Fq 'DailyDownloadBudgetLedger(File(context.filesDir, LEDGER_DIRECTORY))' "$daily_budget_store"
+grep -Fq 'FileChannel.open(' "$daily_budget_ledger"
+grep -Fq 'channel.lock()' "$daily_budget_ledger"
+grep -Fq 'ATOMIC_MOVE' "$daily_budget_ledger"
+grep -Fq 'three processes cannot reserve beyond one shared daily limit' "$daily_budget_runner"
+grep -Fq 'same work ID reservation is idempotent after process restart' "$daily_budget_runner"
+grep -Fq 'DailyDownloadBudgetLedger.kt' scripts/run_daily_budget_store_tests.sh
+grep -Fq 'val existingBudgetReservation = budgetSnapshot.reservations[workId]' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
 
 echo "OPENLINK P2.2-H source integration checks: PASS"
