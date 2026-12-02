@@ -305,3 +305,12 @@ Next: import remaining archive files in verified small batches; review backup ex
 3. Add instrumentation/device tests for Wi-Fi/cellular, captive portal, metered/Data Saver, roaming, proxy, HTTPS and interruptions.
 4. No ADB or physical Android device was available; installation and live-network validation remain untested.
 5. PR #5 remains draft/open/unmerged; no release, signing or secrets changes.
+
+
+## Run 36 CI maintenance follow-up — Node 24 actions (2026-12-02)
+
+- Migrated the four repository workflows from Node 20-backed action majors to Node 24-compatible releases: checkout v5, setup-java v5, setup-android v4, setup-gradle v5, upload-artifact v6.
+- Clarified `.github/workflows/android-ci.yml`: its gate now checks for the P2.2-H integration scaffold and explicitly states that completeness of the original 113-file archive is tracked separately. It no longer labels the existence of settings.gradle.kts as proof of full source import.
+- Model/adapter Run `46782353138` on workflow-update head `f8be08d19f3d9b4b45b3783e72bade48260259ae`: SUCCESS, 280 PASS output lines, no Node 20 deprecation warning.
+- Android P2.2-H build Run `46782353326` and diagnostic MVP APK Run `46782353147` were still in progress at the Android Gradle build step when this note was recorded. No result or artifact is claimed for those two runs yet.
+- Current code APK remains the independently verified Run `46781682278` artifact described above; workflow-only changes do not alter its APK bytes.
