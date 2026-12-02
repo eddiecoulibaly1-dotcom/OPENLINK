@@ -174,15 +174,18 @@ object UidtDownloadScheduler {
                 .allPendingJobs.any { it.id == jobId }
         }.getOrDefault(false)
 
-    fun writeStatus(context: Context, jobId: Int, state: String, transferredBytes: Long, reason: String?, stopReason: Int?) {
+    fun writeStatus(context: Context, jobId: Int, state: String, transferredBytes: Long, reason: String?, stopReason: Int?): Boolean {
         val key = PREFIX + jobId + "."
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        val editor = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(key + "state", state.take(40))
             .putLong(key + "bytes", transferredBytes.coerceAtLeast(0L))
             .putString(key + "reason", reason?.take(180))
             .putInt(key + "stop_reason", stopReason ?: Int.MIN_VALUE)
             .putLong(key + "updated", System.currentTimeMillis())
-            .apply()
+        // Progress is frequent and remains asynchronous. Stop/terminal records are small and
+        // synchronously committed so onStopJob() does not return before the reason is flushed.
+        val mustFlush = stopReason != null || state in setOf("interrompu", "annulation demandée", "annulé")
+        return if (mustFlush) editor.commit() else { editor.apply(); true }
     }
 
     fun readStatus(context: Context, jobId: Int): UidtDownloadStatus? {

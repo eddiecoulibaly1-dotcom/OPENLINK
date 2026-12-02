@@ -46,6 +46,7 @@ sources=(
   "app/src/main/java/com/openlinkrf/mobile/TransferSchedulerPolicy.kt"
   "app/src/main/java/com/openlinkrf/mobile/UidtJobStartPolicy.kt"
   "app/src/main/java/com/openlinkrf/mobile/UidtScheduleConflictPolicy.kt"
+  "app/src/main/java/com/openlinkrf/mobile/WorkStopReasonFormatter.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadedFileManager.kt"
 )
 runners=(
@@ -70,6 +71,7 @@ runners=(
   "TransferSchedulerPolicyTestRunner"
   "UidtJobStartPolicyTestRunner"
   "UidtScheduleConflictPolicyTestRunner"
+  "WorkStopReasonFormatterTestRunner"
 )
 
 resolved_sources=()
@@ -81,7 +83,7 @@ for runner in "${runners[@]}"; do
   resolved_runners+=("$(resolve_file "scripts/$runner.kt")")
 done
 
-kotlinc "${resolved_sources[@]}" "${resolved_runners[@]}" \
+kotlinc "$ROOT/scripts/android-stubs/androidx/work/WorkInfo.kt" "${resolved_sources[@]}" "${resolved_runners[@]}" \
   -include-runtime -d "$TMP/all-model-tests.jar"
 for runner in "${runners[@]}"; do
   java -cp "$TMP/all-model-tests.jar" "com.openlinkrf.mobile.${runner}Kt"

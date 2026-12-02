@@ -42,6 +42,10 @@ required=(
   "app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt"
   "app/src/main/java/com/openlinkrf/mobile/OpenLinkUidtDownloadJobService.kt"
   "app/src/main/java/com/openlinkrf/mobile/OpenLinkUidtStopReceiver.kt"
+  "app/src/main/java/com/openlinkrf/mobile/WorkStopReasonFormatter.kt"
+  "app/src/test/java/com/openlinkrf/mobile/WorkStopReasonFormatterTest.kt"
+  "scripts/WorkStopReasonFormatterTestRunner.kt"
+  "scripts/android-stubs/androidx/work/WorkInfo.kt"
   "app/src/main/java/com/openlinkrf/mobile/SystemProxyPolicy.kt"
   "app/src/main/java/com/openlinkrf/mobile/PublicDnsPolicy.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadPolicy.kt"
@@ -214,4 +218,9 @@ grep -Fq 'corrupt persisted cache ledger fails closed' scripts/DownloadCacheCoor
 grep -Fq 'symbolic cache ledger directory fails closed' scripts/DownloadCacheCoordinatorTestRunner.kt
 grep -Fq 'persistent cache ledger can live outside the evictable payload directory' scripts/DownloadCacheCoordinatorTestRunner.kt
 grep -Fq 'DownloadCacheCoordinatorTestRunner: $passed/24 PASS' scripts/DownloadCacheCoordinatorTestRunner.kt
+grep -Fq 'WorkStopReasonFormatter.label(stopReason)' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
+grep -Fq 'info.stopReason' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
+grep -Fq 'Build.VERSION.SDK_INT >= Build.VERSION_CODES.S' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
+grep -Fq 'editor.commit()' app/src/main/java/com/openlinkrf/mobile/UidtDownloadScheduler.kt
+grep -Fq 'STOP_REASON_QUOTA' app/src/main/java/com/openlinkrf/mobile/WorkStopReasonFormatter.kt
 echo "OPENLINK P2.2-H source integration checks: PASS"

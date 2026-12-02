@@ -677,3 +677,17 @@ Voir docs/UIDT_BATCH_40.md.
 - Conséquence : CI Android/Gradle, JUnit complet, assembleDebug et APK alpha.17 ne sont pas validés pour fee1037. Aucun succès CI ni APK alpha.17 n'est revendiqué.
 - Dernier APK effectivement vérifié : alpha.16, Run 63 (46875779828), artefact 15601355032, encore non expiré au contrôle (expiration 2026-12-16T11:56:16Z). SHA-256 APK : 6eb3e38247c46fcafd658c8f95c831e0fcd82b7d0b0c3944abbe1d01876a2594. Fichier local re-vérifié, archive APK intègre.
 - Étape de validation restante : déclencher normalement les workflows P2.2-H par un push Git standard ou workflow_dispatch, puis vérifier les logs, tests, assembleDebug, artefact et SHA-256.
+
+
+### Batch 41 — observabilité des motifs d'arrêt WorkManager / UIDT (2026-12-02 UTC)
+
+- La version alpha.17 issue du Batch 40 a été effectivement compilée après le rapport initial : Android Run 64 [46882831550](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46882831550) SUCCESS ; Model Run 81 [46882831474](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46882831474) SUCCESS.
+- Artefact alpha.17 ID 15603628536, ZIP SHA-256 8f6aa4b2227752024ee329c8b3dd7fa924bd940ca6cf5d2337058d3d0fc7ff90 ; APK 9 341 164 octets, SHA-256 0665121d5d8d0d6676c9c1c042a8e1f8d24a79eddc1c93b39dcea07c2e1ba4da. ZIP externe, checksum interne et archive APK vérifiés.
+- Batch 41 ajoute WorkStopReasonFormatter.kt, qui traduit les constantes publiques WorkInfo/JobScheduler en libellés français, y compris quota, connectivité, batterie, stockage, timeout, préemption, arrêt utilisateur, restriction arrière-plan, standby, traitement système et motif inconnu.
+- MainActivity affiche le motif UIDT déjà enregistré et lit WorkInfo.stopReason seulement à partir d'Android 12/API 31. Cette valeur WorkManager provient de l'état persistant WorkInfo (raison de la tentative précédente) ; elle n'est pas inventée ni inférée depuis l'état réseau.
+- UidtDownloadScheduler.writeStatus conserve apply() pour les mises à jour fréquentes de progression, mais utilise commit() pour les motifs d'arrêt et états terminaux (interrompu, annulation demandée, annulé) afin de vider le petit enregistrement avant le retour de onStopJob().
+- Test local Kotlin/JVM du formateur : 19/19 PASS avec un stub limité aux constantes publiques. JUnit Android et assembleDebug attendent le workflow déclenché par le commit Batch 41.
+- Limite importante : lorsque l'utilisateur arrête un UIDT depuis Task Manager, Android peut tuer le processus sans appeler onStopJob() ; aucun code ne peut garantir l'enregistrement d'un motif dans ce cas. Le statut partiel déjà écrit reste la source de reprise manuelle. WorkManager expose WorkInfo.stopReason sur API 31+ ; sous Android 10/11, le détail n'est pas exposé par cette API.
+- Version staging : 0.5.0-alpha.18, versionCode 22. Aucun changement de main, aucune fusion, aucun changement de signature/secrets/release.
+
+Voir rapport Batch 41 : docs/UIDT_BATCH_41.md.

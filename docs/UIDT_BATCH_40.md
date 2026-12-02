@@ -39,3 +39,12 @@ Version visée : 0.5.0-alpha.17 (versionCode 21)
 ## CI
 
 CI non confirmée pour le commit fee1037b573f9a0f34bf9b03aabcab3af3e3f415 : les requêtes GitHub des runs par branche et par commit renvoient 0 exécution. Les workflows sont configurés pour push/workflow_dispatch, mais le connecteur n'expose pas l'action de dispatch et le push direct du conteneur est bloqué par DNS. Aucun APK alpha.17 n'est revendiqué. Le dernier APK vérifié reste alpha.16, Run 63, artefact 15601355032, SHA-256 6eb3e38247c46fcafd658c8f95c831e0fcd82b7d0b0c3944abbe1d01876a2594, expiration 2026-12-16T11:56:16Z.
+
+
+## CI et APK — confirmation postérieure au rapport initial
+
+- P2.2-H Android Run 64 [46882831550](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46882831550) : SUCCESS sur le commit applicatif fee1037b573f9a0f34bf9b03aabcab3af3e3f415. JDK 17, SDK 35, Build Tools 35.0.0, Gradle 8.9, vérification des sources, testDebugUnitTest, assembleDebug, SHA-256 et upload réussis.
+- Model Run 81 [46882831474](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46882831474) : SUCCESS.
+- Artefact P2.2-H : 15603628536, ZIP SHA-256 8f6aa4b2227752024ee329c8b3dd7fa924bd940ca6cf5d2337058d3d0fc7ff90. APK extrait : 9 341 164 octets, SHA-256 0665121d5d8d0d6676c9c1c042a8e1f8d24a79eddc1c93b39dcea07c2e1ba4da. Le checksum interne correspond et l'intégrité ZIP de l'APK est PASS.
+- Version compilée : 0.5.0-alpha.17, versionCode 21. Le rapport provisoire précédent indiquant une CI non confirmée est supersédé par ces deux exécutions réussies.
+- Aucun test d'installation sur téléphone n'est revendiqué.

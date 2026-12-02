@@ -442,7 +442,9 @@ class MainActivity : Activity() {
                 append("État : ${status?.state ?: if (pending) "en attente des contraintes Android" else "programmé / état non encore publié"}\n")
                 if (status != null) append("Octets réseau transférés : ${status.transferredBytes}\n")
                 if (!status?.reason.isNullOrBlank()) append("Motif : ${status?.reason}\n")
-                if (status?.stopReason != null) append("Motif d'arrêt Android (code) : ${status.stopReason}")
+                status?.stopReason?.let { stopReason ->
+                    append("Motif d'arrêt Android : " + WorkStopReasonFormatter.label(stopReason) + " (code " + stopReason + ")")
+                }
             }
             return
         }
@@ -470,7 +472,13 @@ class MainActivity : Activity() {
                     if (info.state == WorkInfo.State.SUCCEEDED && outputBytes >= 0) {
                         append("Octets réseau transférés : $outputBytes\n")
                     }
-                    if (!reason.isNullOrBlank()) append("Motif : $reason")
+                    if (!reason.isNullOrBlank()) append("Motif : " + reason + "\n")
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        val stopReason = info.stopReason
+                        if (stopReason != WorkInfo.STOP_REASON_NOT_STOPPED) {
+                            append("Motif d'arrêt Android (tentative précédente) : " + WorkStopReasonFormatter.label(stopReason) + " (code " + stopReason + ")")
+                        }
+                    }
                 }
             }
         }
