@@ -51,20 +51,12 @@ class MainActivity : Activity() {
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
             callbackState = callbackState.onAvailable()
-            runOnUiThread {
-                statusView.text = "Réseau par défaut détecté"
-                detailsView.text =
-                    "En attente des capacités fournies par Android…"
-            }
+            runOnUiThread { renderPendingNetworkState() }
         }
 
         override fun onLost(network: Network) {
             callbackState = callbackState.onLost()
-            runOnUiThread {
-                statusView.text = "Réseau par défaut perdu"
-                detailsView.text =
-                    "En attente du prochain réseau sélectionné par Android."
-            }
+            runOnUiThread { renderPendingNetworkState() }
         }
 
         override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
@@ -240,6 +232,19 @@ class MainActivity : Activity() {
             startActivity(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY))
         } catch (_: ActivityNotFoundException) {
             runCatching { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) }
+        }
+    }
+
+    private fun renderPendingNetworkState() {
+        if (!callbackState.awaitingCapabilities) return
+        if (callbackState.hasDefaultNetwork) {
+            statusView.text = "Réseau par défaut détecté"
+            detailsView.text =
+                "En attente des capacités fournies par Android…"
+        } else {
+            statusView.text = "Réseau par défaut perdu"
+            detailsView.text =
+                "En attente du prochain réseau sélectionné par Android."
         }
     }
 
