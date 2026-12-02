@@ -663,8 +663,17 @@ Voir aussi [rapport Batch 39](UIDT_BATCH_39.md).
 - Nettoyage borné à 32 entrées et 16 suppressions par appel, déclenché dans DownloadCacheCoordinator.tryReserve. Une contention reporte la maintenance ; une erreur d'intégrité de chemin refuse la réservation.
 - Scripts de compilation Worker, HTTP épinglé, moteur de téléchargement et suite modèles alignés sur le nouveau fichier. run_download_engine_tests.sh a été corrigé en une seule invocation kotlinc cohérente.
 - Tests locaux Kotlin/JVM : DownloadDestinationLockGcTestRunner 6/6 PASS, y compris contention interprocessus du verrou global, protection d'un verrou actif, mort forcée d'un processus, récupération et nettoyage borné. Ces tests locaux ne constituent pas un build Android.
-- Version demandée au build : 0.5.0-alpha.17, versionCode 21. CI Android/Modèle et artefact à confirmer après ce commit ; aucun APK alpha.17 n'est revendiqué à ce stade.
+- Version demandée au build : 0.5.0-alpha.17, versionCode 21. Commit applicatif fee1037b573f9a0f34bf9b03aabcab3af3e3f415 ; arbre Git ab7f4877656580cfba696284e4e75ff044fcc919 (224 entrées, 169 blobs, 123 blobs P2.2-H, arbre non tronqué).
 - Limites : le verrou .registry.lck reste permanent ; le nettoyage n'est pas périodique et ne touche pas les verrous internes du ledger de réservations cache. Pas d'ADB/appareil. L'archive ProxySafe 113 fichiers (SHA-256 87eafc420846308fadc11e1aa26c6a80f3ca60f13b1552948ecebcfc49de2f6a) reste non réconciliée ; le candidat 110 fichiers avec Proxy.NO_PROXY reste exclu.
 - Aucun changement de main, production, secrets, signature, release ou fusion de PR.
 
 Voir docs/UIDT_BATCH_40.md.
+
+
+#### Vérification CI et APK — résultat du cycle
+
+- Après lecture de la référence GitHub, le HEAD de la branche est fee1037b573f9a0f34bf9b03aabcab3af3e3f415. La comparaison avec main confirme 291 commits en avance et 2 en retard ; main reste f20f7f3a2fbcee7e21fd0b302c34547e372a8669.
+- Les workflows P2.2-H sont configurés sur push vers import/full-p2-2-h et workflow_dispatch. Toutefois, la requête des exécutions par branche et par commit renvoie 0 run pour le commit Batch 40 ; les statuts combinés sont vides. Le connecteur GitHub disponible expose la lecture des workflows mais pas leur dispatch manuel. Le push direct depuis le conteneur reste bloqué par la résolution DNS de github.com.
+- Conséquence : CI Android/Gradle, JUnit complet, assembleDebug et APK alpha.17 ne sont pas validés pour fee1037. Aucun succès CI ni APK alpha.17 n'est revendiqué.
+- Dernier APK effectivement vérifié : alpha.16, Run 63 (46875779828), artefact 15601355032, encore non expiré au contrôle (expiration 2026-12-16T11:56:16Z). SHA-256 APK : 6eb3e38247c46fcafd658c8f95c831e0fcd82b7d0b0c3944abbe1d01876a2594. Fichier local re-vérifié, archive APK intègre.
+- Étape de validation restante : déclencher normalement les workflows P2.2-H par un push Git standard ou workflow_dispatch, puis vérifier les logs, tests, assembleDebug, artefact et SHA-256.

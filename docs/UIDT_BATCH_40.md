@@ -38,4 +38,4 @@ Version visée : 0.5.0-alpha.17 (versionCode 21)
 
 ## CI
 
-État au moment de ce commit : workflows Android et modèle déclenchés/à confirmer. Aucun APK alpha.17 n'est annoncé avant vérification des runs, de l'artefact et de son SHA-256.
+CI non confirmée pour le commit fee1037b573f9a0f34bf9b03aabcab3af3e3f415 : les requêtes GitHub des runs par branche et par commit renvoient 0 exécution. Les workflows sont configurés pour push/workflow_dispatch, mais le connecteur n'expose pas l'action de dispatch et le push direct du conteneur est bloqué par DNS. Aucun APK alpha.17 n'est revendiqué. Le dernier APK vérifié reste alpha.16, Run 63, artefact 15601355032, SHA-256 6eb3e38247c46fcafd658c8f95c831e0fcd82b7d0b0c3944abbe1d01876a2594, expiration 2026-12-16T11:56:16Z.
