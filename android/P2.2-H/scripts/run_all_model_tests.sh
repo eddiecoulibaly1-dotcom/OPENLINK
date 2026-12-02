@@ -41,6 +41,7 @@ sources=(
   "app/src/main/java/com/openlinkrf/mobile/DailyDownloadBudgetModel.kt"
   "app/src/main/java/com/openlinkrf/mobile/TransferSchedulerPolicy.kt"
   "app/src/main/java/com/openlinkrf/mobile/UidtJobStartPolicy.kt"
+  "app/src/main/java/com/openlinkrf/mobile/UidtScheduleConflictPolicy.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadedFileManager.kt"
 )
 runners=(
@@ -61,6 +62,7 @@ runners=(
   "DownloadResumeProtocolTestRunner"
   "TransferSchedulerPolicyTestRunner"
   "UidtJobStartPolicyTestRunner"
+  "UidtScheduleConflictPolicyTestRunner"
 )
 
 resolved_sources=()
