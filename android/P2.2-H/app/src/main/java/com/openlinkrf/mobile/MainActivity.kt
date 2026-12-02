@@ -35,7 +35,8 @@ import java.util.concurrent.TimeUnit
  *
  * The app observes only Android's current default network. Downloads are always
  * user-entered, explicitly confirmed, HTTPS-only, size-capped and scheduled through
- * WorkManager. It never scans or selects private networks and never changes routing.
+ * WorkManager for short transfers and Android 14+ UIDT for eligible long, user-visible
+ * transfers. It never scans or selects private networks and never changes routing.
  */
 class MainActivity : Activity() {
     private lateinit var connectivityManager: ConnectivityManager
@@ -80,6 +81,7 @@ class MainActivity : Activity() {
             runCatching { UUID.fromString(it) }.getOrNull()
         }
         currentUidtJobId = savedInstanceState?.getInt(STATE_UIDT_JOB_ID)?.takeIf { it > 0 }
+            ?: UidtDownloadScheduler.latestJobId(this)
         buildUi()
         refreshNetworkSnapshot()
         refreshWorkButton.isEnabled = currentWorkId != null || currentUidtJobId != null
@@ -411,6 +413,7 @@ class MainActivity : Activity() {
 
     private fun enqueueWorkManager(pending: PendingTransfer, fallbackReason: String? = null) {
         currentUidtJobId = null
+        UidtDownloadScheduler.clearLatestJob(this)
         currentWorkId = OpenLinkDownloadScheduler.enqueue(this, pending.url, pending.maximumBytes, pending.allowMetered)
         downloadStatusView.text = buildString {
             append("Demande enregistrée dans WorkManager. Identifiant : $currentWorkId")

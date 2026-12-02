@@ -42,3 +42,12 @@ Implemented a real Android 14+ JobScheduler User-Initiated Data Transfer path fo
 - Full 113-file ProxySafe archive import remains incomplete; current Git tree census is tracked separately and is not equated to archive path count.
 - Run the Android build and inspect the new alpha APK.
 - Validate UIDT on real Android 14+ and Android 16 devices, including Task Manager user-stop behavior.
+
+
+## Follow-up hardening — persistent last-job status and terminal notification
+
+- The last UIDT Job ID is now stored separately from the Activity saved-state bundle, so a cold app relaunch can still display the last UIDT status.
+- Scheduling a newer WorkManager transfer clears the last UIDT pointer to avoid showing a stale UIDT job as the current transfer.
+- Completed/failed terminal UIDT notifications are detached as dismissible notifications rather than left marked ongoing.
+- MainActivity documentation now distinguishes WorkManager short work from eligible Android 14+ UIDT transfers.
+- App version: 0.5.0-alpha.3 (versionCode 7).

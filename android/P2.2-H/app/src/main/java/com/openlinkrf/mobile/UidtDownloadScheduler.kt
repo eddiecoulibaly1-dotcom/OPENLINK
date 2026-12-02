@@ -46,6 +46,7 @@ object UidtDownloadScheduler {
         return try {
             val result = (context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler).schedule(info)
             if (result == JobScheduler.RESULT_SUCCESS) {
+                rememberLatestJob(context, jobId)
                 writeStatus(context, jobId, "programmé", 0L, null, null)
                 UidtScheduleResult(true, jobId, "UIDT programmé.")
             } else UidtScheduleResult(false, null, "JobScheduler a refusé la programmation UIDT (code $result).")
@@ -54,6 +55,18 @@ object UidtDownloadScheduler {
         } catch (e: IllegalArgumentException) {
             UidtScheduleResult(false, null, "Paramètres UIDT invalides : ${safeMessage(e)}")
         }
+    }
+
+    fun rememberLatestJob(context: Context, jobId: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("latest_job_id", jobId).apply()
+    }
+
+    fun latestJobId(context: Context): Int? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("latest_job_id", -1)
+            .takeIf { it in 100_000..899_999 }
+
+    fun clearLatestJob(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("latest_job_id").apply()
     }
 
     fun cancel(context: Context, jobId: Int) {

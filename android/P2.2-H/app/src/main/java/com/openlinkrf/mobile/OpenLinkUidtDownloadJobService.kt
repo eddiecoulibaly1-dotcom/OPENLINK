@@ -71,7 +71,7 @@ class OpenLinkUidtDownloadJobService : JobService() {
                     val cumulative = previousBytes + outcome.networkBytes
                     UidtDownloadScheduler.writeStatus(this, params.jobId, outcome.state, cumulative, outcome.message, null)
                     if (Build.VERSION.SDK_INT >= 34) {
-                        setNotification(params, notificationId, buildNotification(params.jobId, outcome.message.take(120)),
+                        setNotification(params, notificationId, buildNotification(params.jobId, outcome.message.take(120), ongoing = false),
                             if (outcome.retryable) JOB_END_NOTIFICATION_POLICY_REMOVE else JOB_END_NOTIFICATION_POLICY_DETACH)
                     }
                     jobFinished(params, outcome.retryable)
@@ -106,7 +106,7 @@ class OpenLinkUidtDownloadJobService : JobService() {
         }
     }
 
-    private fun buildNotification(jobId: Int, message: String): Notification {
+    private fun buildNotification(jobId: Int, message: String, ongoing: Boolean = true): Notification {
         val intent = Intent(this, MainActivity::class.java).apply { addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP) }
         val pendingIntent = PendingIntent.getActivity(this, jobId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL_ID)
@@ -116,7 +116,7 @@ class OpenLinkUidtDownloadJobService : JobService() {
             .setContentIntent(pendingIntent)
             .setCategory(Notification.CATEGORY_PROGRESS)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
-            .setOngoing(true)
+            .setOngoing(ongoing)
             .setOnlyAlertOnce(true)
             .build()
     }
