@@ -746,3 +746,18 @@ Voir `android/P2.2-H/docs/UIDT_BATCH_43.md`.
 - Aucun appareil/ADB : pas de test physique. Archive ProxySafe exacte toujours absente ; candidat de 110 fichiers non importé. Aucun changement de main, production, signature, secrets ou release ; aucune fusion de PR.
 
 Voir `android/P2.2-H/docs/UIDT_BATCH_43.md`.
+
+
+## Batch 44 — reprise manuelle sûre (2026-12-02 UTC)
+
+- Ajout de \`DownloadRecoveryAdvisor.kt\` et intégration d'un bouton « Vérifier une reprise locale » dans \`MainActivity\`.
+- La politique ne planifie jamais un transfert. Elle propose uniquement une reprise manuelle après contrôle du fichier partiel, URL source identique, URL effective HTTPS, ETag fort, taille partielle/total sous le plafond, état des travaux connu, absence de transfert actif, réseau par défaut validé, budget disponible et verrou de destination acquis.
+- L'état WorkManager unique et le job UIDT stable sont inspectés avant toute offre. Une erreur de lecture du planificateur échoue en mode fermé ; un transfert actif n'est jamais dupliqué.
+- Une annulation explicite enregistrée exige une nouvelle confirmation manuelle. \`ApplicationExitInfo.REASON_USER_REQUESTED\` reste une information contextuelle du processus et n'est pas assimilée à une annulation de téléchargement ou à un arrêt Task Manager UIDT.
+- Le bouton n'envoie aucune requête réseau et ne planifie rien avant le second clic « Reprendre manuellement ». Le Worker/UIDT revalide ensuite les contraintes, le proxy, le budget, le verrou et la réponse HTTP 206 / ETag.
+- Tests Kotlin/JVM locaux de la politique : 18/18 PASS avec stubs minimaux ; huit méthodes JUnit ajoutées. La compilation Gradle, la CI Android et l'APK alpha.21 restent à confirmer.
+- Version staging : \`0.5.0-alpha.21\`, versionCode 25, minSdk 29, compileSdk 35.
+- Aucun changement de \`main\`, aucune fusion, aucune modification de production, signature, secrets ou release. Aucun test physique revendiqué.
+- Archive ProxySafe originale toujours manquante : 113 fichiers, 432 419 octets, SHA-256 \`87eafc420846308fadc11e1aa26c6a80f3ca60f13b1552948ecebcfc49de2f6a\`. Le ZIP candidat de 110 fichiers qui force \`Proxy.NO_PROXY\` reste exclu.
+
+Rapport : https://github.com/eddiecoulibaly1-dotcom/OPENLINK/blob/import/full-p2-2-h/android/P2.2-H/docs/UIDT_BATCH_44.md
