@@ -216,5 +216,36 @@ fun main(args: Array<String>) {
         (recovered as DownloadCacheReservationAttempt.Acquired).lease.close()
         parentLeases.forEach { it.close() }
     }
-    println("DownloadCacheCoordinatorTestRunner: $passed/21 PASS")
+    test("corrupt persisted cache ledger fails closed") { d ->
+        val ledgerDirectory = File(d, "durable-ledger")
+        val first = DownloadCacheCoordinator.tryReserve(d, File(d, "first.bin"), 1024L, Long.MAX_VALUE, ledgerDirectory)
+            as? DownloadCacheReservationAttempt.Acquired ?: error("Initial reservation was not acquired")
+        first.lease.close()
+        val state = File(ledgerDirectory, "reservations.properties")
+        check(state.isFile)
+        state.writeText("version=999\n")
+        check(DownloadCacheCoordinator.tryReserve(d, File(d, "second.bin"), 1024L, Long.MAX_VALUE, ledgerDirectory)
+            is DownloadCacheReservationAttempt.Rejected)
+    }
+    test("symbolic cache ledger directory fails closed") { d ->
+        val outside = Files.createTempDirectory("openlink-ledger-external-").toFile()
+        try {
+            val link = File(d, "ledger-link")
+            Files.createSymbolicLink(link.toPath(), outside.toPath())
+            check(DownloadCacheCoordinator.tryReserve(d, File(d, "symlink-ledger.bin"), 1024L,
+                Long.MAX_VALUE, link) is DownloadCacheReservationAttempt.Rejected)
+        } finally { outside.deleteRecursively() }
+    }
+    test("persistent cache ledger can live outside the evictable payload directory") { d ->
+        val payloadDirectory = File(d, "payloads").apply { mkdirs() }
+        val filesDirectory = File(d, "filesDir/openlink_cache_reservations")
+        val acquired = DownloadCacheCoordinator.tryReserve(payloadDirectory, File(payloadDirectory, "durable.bin"),
+            1024L, Long.MAX_VALUE, filesDirectory) as? DownloadCacheReservationAttempt.Acquired
+            ?: error("Reservation with a separate durable ledger was not acquired")
+        check(File(filesDirectory, "reservations.properties").isFile)
+        check(!File(payloadDirectory, ".openlink-cache-ledger").exists())
+        acquired.lease.close()
+    }
+
+    println("DownloadCacheCoordinatorTestRunner: $passed/24 PASS")
 }
