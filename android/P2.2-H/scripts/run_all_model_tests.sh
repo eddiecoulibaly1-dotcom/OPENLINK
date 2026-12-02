@@ -49,6 +49,7 @@ sources=(
   "app/src/main/java/com/openlinkrf/mobile/WorkStopReasonFormatter.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadedFileManager.kt"
   "app/src/main/java/com/openlinkrf/mobile/ProcessExitDiagnostics.kt"
+  "app/src/main/java/com/openlinkrf/mobile/DownloadRecoveryAdvisor.kt"
 )
 runners=(
   "NetworkScoreTestRunner"
@@ -75,6 +76,7 @@ runners=(
   "UidtScheduleConflictPolicyTestRunner"
   "WorkStopReasonFormatterTestRunner"
   "ProcessExitDiagnosticsTestRunner"
+  "DownloadRecoveryAdvisorTestRunner"
 )
 
 resolved_sources=()
