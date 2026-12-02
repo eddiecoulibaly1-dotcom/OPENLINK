@@ -15,6 +15,9 @@ required=(
   "app/src/test/java/com/openlinkrf/mobile/CidrRangeTest.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadEngine.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadDestinationLock.kt"
+  "app/src/main/java/com/openlinkrf/mobile/DownloadCacheCoordinator.kt"
+  "app/src/test/java/com/openlinkrf/mobile/DownloadCacheCoordinatorTest.kt"
+  "scripts/DownloadCacheCoordinatorTestRunner.kt"
   "app/src/test/java/com/openlinkrf/mobile/DownloadDestinationLockTest.kt"
   "scripts/DownloadDestinationLockTestRunner.kt"
   "app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt"
@@ -69,6 +72,12 @@ fi
 grep -Fq 'DownloadDestinationLock.tryAcquire(request.destination)' app/src/main/java/com/openlinkrf/mobile/DownloadEngine.kt
 grep -Fq 'DownloadDestinationLock.tryAcquire(target)' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
 grep -Fq 'DownloadDestinationLock.tryAcquire(target)' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt
+grep -Fq 'DownloadCacheCoordinator.tryReserve(directory, target, expectedBytes)' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
+grep -Fq 'DownloadCacheCoordinator.tryReserve(directory, target, maximumBytes)' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt
+grep -Fq 'cacheLease.commit(result.bytes.coerceAtLeast(1L)' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
+grep -Fq 'cacheLease.commit(result.bytes.coerceAtLeast(1L)' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt
+grep -Fq 'DownloadCacheCoordinatorTestRunner' scripts/run_all_model_tests.sh
+grep -Fq 'DownloadCacheCoordinator.kt' scripts/compile_worker_stubs.sh
 grep -Fq 'DownloadDestinationLockTestRunner' scripts/run_all_model_tests.sh
 grep -Fq 'androidx.work:work-runtime-ktx:2.12.0' app/build.gradle.kts
 grep -Fq 'com.squareup.okhttp3:okhttp:4.12.0' app/build.gradle.kts
@@ -113,11 +122,15 @@ while IFS= read -r -d '' script; do
 done < <(find scripts -type f -name '*.sh' -print0)
 
 worker_lock_line="$(grep -nF 'DownloadDestinationLock.tryAcquire(target)' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt | head -n1 | cut -d: -f1)"
+worker_cache_line="$(grep -nF 'DownloadCacheCoordinator.tryReserve(directory, target, expectedBytes)' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt | head -n1 | cut -d: -f1)"
+worker_engine_line="$(grep -nF 'DownloadEngine(client = OkHttpPinnedDownloadHttpClient()' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt | head -n1 | cut -d: -f1)"
 worker_metadata_line="$(grep -nF 'val metadataPrefs' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt | head -n1 | cut -d: -f1)"
 uidt_lock_line="$(grep -nF 'DownloadDestinationLock.tryAcquire(target)' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt | head -n1 | cut -d: -f1)"
+uidt_cache_line="$(grep -nF 'DownloadCacheCoordinator.tryReserve(directory, target, maximumBytes)' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt | head -n1 | cut -d: -f1)"
+uidt_engine_line="$(grep -nF 'DownloadEngine(client = boundClient' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt | head -n1 | cut -d: -f1)"
 uidt_metadata_line="$(grep -nF 'val metadataPrefs' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt | head -n1 | cut -d: -f1)"
-if [[ -z "$worker_lock_line" || -z "$worker_metadata_line" || -z "$uidt_lock_line" || -z "$uidt_metadata_line" ]] || (( worker_lock_line >= worker_metadata_line || uidt_lock_line >= uidt_metadata_line )); then
-  echo "::error::The shared destination lease must cover budget/cache metadata and eviction operations in both schedulers."
+if [[ -z "$worker_lock_line" || -z "$worker_metadata_line" || -z "$uidt_lock_line" || -z "$uidt_metadata_line" || -z "$worker_cache_line" || -z "$uidt_cache_line" || -z "$worker_engine_line" || -z "$uidt_engine_line" ]] || (( worker_lock_line >= worker_metadata_line || uidt_lock_line >= uidt_metadata_line || worker_cache_line >= worker_engine_line || uidt_cache_line >= uidt_engine_line )); then
+  echo "::error::Destination and cache reservations must be acquired before metadata mutation and transfer execution."
   exit 1
 fi
 

@@ -65,9 +65,12 @@ class UidtDownloadRunner(context: Context) {
                 TransferDecision.ALLOW_NOW -> Unit
             }
             if (!directory.exists() && !directory.mkdirs()) return UidtDownloadOutcome("échec", "Impossible de créer le dossier de téléchargement.", false)
-            val quota = DownloadCacheQuota.plan(directory.listFiles()?.toList().orEmpty(), target, maximumBytes)
-            if (!quota.allowed) return UidtDownloadOutcome("échec", "Quota du cache local atteint; libérer de l'espace avant le transfert.", false)
-
+            val cacheLease = when (val attempt = DownloadCacheCoordinator.tryReserve(directory, target, maximumBytes)) {
+                is DownloadCacheReservationAttempt.Acquired -> attempt.lease
+                DownloadCacheReservationAttempt.Busy -> return UidtDownloadOutcome("à reprendre", "Une autre réservation utilise déjà cette destination cache.", true)
+                is DownloadCacheReservationAttempt.Rejected -> return UidtDownloadOutcome("échec", attempt.reason, false)
+            }
+            try {
             var networkBytes = 0L
             var lastChargedBytes = 0L
             var chargeFailed = false
@@ -91,16 +94,20 @@ class UidtDownloadRunner(context: Context) {
             if (pendingCharge > 0 && !budgetStore.charge(reservationId, pendingCharge)) chargeFailed = true
             if (chargeFailed) return UidtDownloadOutcome("échec", "Comptabilisation du budget data impossible; transfert arrêté.", false, actualNetworkBytes)
 
+            fun cleanupEvicted(victim: File) {
+                val victimKey = victim.name.removeSuffix(".bin")
+                DownloadResumeStore.clear(victim)
+                metadataPrefs.edit().remove("$victimKey.etag").remove("$victimKey.modified")
+                    .remove("$victimKey.bytes").remove("$victimKey.sha256").remove("$victimKey.source").apply()
+            }
             return when (result) {
                 is DownloadResult.Downloaded -> {
-                    val actualQuota = DownloadCacheQuota.plan(directory.listFiles()?.toList().orEmpty(), target, result.bytes.coerceAtLeast(1L))
-                    if (!actualQuota.allowed) return UidtDownloadOutcome("échec", "Le cache dépasserait son quota après téléchargement.", false, result.networkBytes, result.bytes)
-                    for (victim in actualQuota.evictFiles) {
-                        val victimKey = victim.name.removeSuffix(".bin")
-                        if (!victim.delete() && victim.exists()) return UidtDownloadOutcome("à reprendre", "Éviction du cache impossible; le transfert sera retenté.", true, result.networkBytes, result.bytes)
-                        DownloadResumeStore.clear(victim)
-                        metadataPrefs.edit().remove("$victimKey.etag").remove("$victimKey.modified")
-                            .remove("$victimKey.bytes").remove("$victimKey.sha256").remove("$victimKey.source").apply()
+                    when (val commit = cacheLease.commit(result.bytes.coerceAtLeast(1L), ::cleanupEvicted)) {
+                        is DownloadCacheCommitResult.Committed -> Unit
+                        is DownloadCacheCommitResult.Rejected -> return UidtDownloadOutcome(
+                            if (commit.retryable) "à reprendre" else "échec", commit.reason,
+                            commit.retryable, result.networkBytes, result.bytes
+                        )
                     }
                     val sourceLabel = runCatching { java.net.URI(url).host?.take(100) }.getOrNull() ?: "Source HTTPS"
                     metadataPrefs.edit().putString("$key.etag", result.metadata.etag).putString("$key.modified", result.metadata.lastModified)
@@ -108,10 +115,22 @@ class UidtDownloadRunner(context: Context) {
                     UidtDownloadOutcome("terminé", "Téléchargement vérifié; SHA-256 ${result.sha256}.", false, result.networkBytes, result.bytes)
                 }
                 is DownloadResult.NotModified -> {
+                    val cachedBytes = target.length()
+                    val quotaBytes = cachedBytes.coerceAtLeast(1L)
+                    if (quotaBytes > maximumBytes) return UidtDownloadOutcome("échec", "La copie locale HTTP 304 dépasse le plafond réservé.", false)
+                    when (val commit = cacheLease.commit(quotaBytes, ::cleanupEvicted)) {
+                        is DownloadCacheCommitResult.Committed -> Unit
+                        is DownloadCacheCommitResult.Rejected -> return UidtDownloadOutcome(
+                            if (commit.retryable) "à reprendre" else "échec", commit.reason, commit.retryable, 0L, cachedBytes
+                        )
+                    }
                     metadataPrefs.edit().putString("$key.etag", result.metadata.etag).putString("$key.modified", result.metadata.lastModified).apply()
-                    UidtDownloadOutcome("terminé", "Copie locale réutilisée (HTTP 304).", false, 0L, target.length())
+                    UidtDownloadOutcome("terminé", "Copie locale réutilisée (HTTP 304).", false, 0L, cachedBytes)
                 }
                 is DownloadResult.Failed -> UidtDownloadOutcome(if (result.retryable) "à reprendre" else "échec", result.message, result.retryable, actualNetworkBytes)
+            }
+            } finally {
+                cacheLease.close()
             }
         } finally {
             budgetStore.release(reservationId)

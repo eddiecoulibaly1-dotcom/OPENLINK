@@ -422,3 +422,22 @@ See \`android/P2.2-H/docs/UIDT_BATCH_30.md\`.
 - Latest downloaded APK is alpha.10 from successful Run \`46814187831\` (Batch30 code): 9,235,432 bytes, SHA-256 \`26708a41f1b41131d4adc0eedf37d351661825f90a5d1bbd25b6f1d4f03865c2\`; ZIP and internal checksum verified. It contains Batch30's shared lock and APPEND_OR_REPLACE application code, but predates Batch31/32 test-harness-only fixes.
 - Full ProxySafe archive reconciliation and physical-device validation remain open.
 
+
+
+## Run 17 / Batch 33 — Shared cache quota reservations (2026-12-02 UTC)
+
+- Pre-change source of truth: `import/full-p2-2-h` HEAD `f7c4778d39ed0122050bddd3e44781631f267b76`; `main` remains `f20f7f3a2fbcee7e21fd0b302c34547e372a8669`.
+- Fresh recursive Git tree census at the pre-change head: 208 entries, 153 blobs, 109 blobs under `android/P2.2-H/`. These are repository tree counts, not a reconciliation of the original 113 ProxySafe archive paths.
+- Latest pre-change P2.2-H Android build Run `46814583755`: SUCCESS. Latest model/adapters Run `46814583728`: SUCCESS, 290 PASS output lines. Run30 artifact `15573715076` was downloaded: ZIP SHA-256 `fbb4707d7fc3178346870248c1dcc619ce039238801260e8f0f1d1eae0d65225`; extracted APK 9,235,432 bytes; embedded and independently calculated APK SHA-256 `e5f1e4ac6a4aa22e28b2f348cac13ff4608a3e0b4e39bbe26e2b45f42b0d9c1a`; APK ZIP integrity passed. This alpha.10 APK predates Batch33.
+- Batch33 adds `DownloadCacheCoordinator`, a process-local reservation ledger shared by WorkManager and UIDT. It accounts for outstanding maximum payloads and file slots, protects active target paths from eviction, commits actual file sizes under one cache lock and cleans metadata after eviction.
+- `DownloadCacheQuota` now accepts outstanding reservation totals/protected destinations and excludes .bin symlinks resolving outside the app-private cache directory.
+- Both Worker and UIDT reserve cache capacity before invoking the download engine; successful download and HTTP 304 paths commit cache accounting; every exit releases the reservation.
+- Added nine JUnit cases and nine standalone coordinator scenarios; included the source in the combined model suite and Worker stub compile; extended source-verifier ordering checks. App version is `0.5.0-alpha.11` / versionCode 15.
+- Local Kotlin/JVM 1.9.0 validation: quota runner **7/7 PASS**; coordinator runner **9/9 PASS**; JUnit syntax check with a minimal local API stub **PASS**; Worker/UIDT type-shape compile against minimal Android/WorkManager/domain stubs **PASS**; modified shell scripts pass `bash -n`.
+- These stubs do not replace authoritative Kotlin 2.0.21 model CI or Android Gradle build. New branch CI runs and the resulting APK remain pending verification.
+- Coordinator reservations are process-local and non-persistent, consistent with the current default-process manifest. No cross-process guarantee is claimed.
+- The original ProxySafe ZIP remains absent from the current workspace and Library search. Full 113-file path/hash reconciliation remains incomplete; Git tree counts are not substituted.
+- No ADB or physical device: Android 14/16 UIDT, Task Manager stop/retry, notification, captive portal, Wi-Fi/mobile, metered/Data Saver, roaming and proxy acceptance remain pending.
+- `main` remains unchanged; PR #5 remains open/draft/unmerged. No production, release, signing or secrets changes.
+
+See `android/P2.2-H/docs/UIDT_BATCH_33.md`.

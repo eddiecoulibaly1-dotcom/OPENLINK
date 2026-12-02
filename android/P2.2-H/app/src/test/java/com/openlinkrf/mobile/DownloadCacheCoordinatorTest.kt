@@ -1,0 +1,21 @@
+package com.openlinkrf.mobile
+import java.io.File
+import java.io.RandomAccessFile
+import java.nio.file.Files
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+class DownloadCacheCoordinatorTest {
+ private fun root()=Files.createTempDirectory("openlink-cache-coordinator-junit-").toFile()
+ private fun file(d:File,n:String,b:Long,a:Long=1L):File{val f=File(d,n);RandomAccessFile(f,"rw").use{it.setLength(b)};f.setLastModified(a);return f}
+ private fun reserve(d:File,t:File,b:Long):DownloadCacheCoordinator.Lease=(DownloadCacheCoordinator.tryReserve(d,t,b) as? DownloadCacheReservationAttempt.Acquired)?.lease?:error("Expected cache reservation")
+ @Test fun reservationsPreventConcurrentQuotaOversubscription(){val d=root();try{val leases=(0 until 4).map{reserve(d,File(d,"$it.bin"),25L*1024*1024)};assertTrue(DownloadCacheCoordinator.tryReserve(d,File(d,"overflow.bin"),1L) is DownloadCacheReservationAttempt.Rejected);leases.forEach{it.close()}}finally{d.deleteRecursively()}}
+ @Test fun sameDestinationIsBusyUntilLeaseCloses(){val d=root();try{val t=File(d,"same.bin");val held=reserve(d,t,1024L);assertTrue(DownloadCacheCoordinator.tryReserve(d,t,2048L)===DownloadCacheReservationAttempt.Busy);held.close();val next=DownloadCacheCoordinator.tryReserve(d,t,1024L);assertTrue(next is DownloadCacheReservationAttempt.Acquired);(next as DownloadCacheReservationAttempt.Acquired).lease.close()}finally{d.deleteRecursively()}}
+ @Test fun activeTargetCannotBeSelectedForEviction(){val d=root();try{val protected=file(d,"protected.bin",25L*1024*1024,0L);val oldest=file(d,"oldest.bin",25L*1024*1024,1L);file(d,"second.bin",25L*1024*1024,2L);file(d,"third.bin",25L*1024*1024,3L);val held=reserve(d,protected,25L*1024*1024);val incoming=File(d,"incoming.bin");val lease=reserve(d,incoming,25L*1024*1024);file(d,incoming.name,25L*1024*1024,4L);assertTrue(lease.commit(25L*1024*1024) is DownloadCacheCommitResult.Committed);assertTrue(protected.exists());assertFalse(oldest.exists());held.close()}finally{d.deleteRecursively()}}
+ @Test fun existingTargetReservesOnlyAdditionalBytes(){val d=root();try{val t=file(d,"replace.bin",20L*1024*1024);file(d,"other.bin",70L*1024*1024,2L);reserve(d,t,25L*1024*1024).close()}finally{d.deleteRecursively()}}
+ @Test fun failedTransferCanReleaseReservationForAnotherRequest(){val d=root();try{val leases=(0 until 4).map{reserve(d,File(d,"$it.bin"),25L*1024*1024)};assertTrue(DownloadCacheCoordinator.tryReserve(d,File(d,"blocked.bin"),1L) is DownloadCacheReservationAttempt.Rejected);leases.first().close();reserve(d,File(d,"retry.bin"),25L*1024*1024).close();leases.drop(1).forEach{it.close()}}finally{d.deleteRecursively()}}
+ @Test fun destinationOutsideCacheIsRejected(){val d=root();try{val outside=File(d.parentFile,"outside-"+System.nanoTime()+".bin");assertTrue(DownloadCacheCoordinator.tryReserve(d,outside,1024L) is DownloadCacheReservationAttempt.Rejected)}finally{d.deleteRecursively()}}
+ @Test fun commitRejectsBytesAboveReservedCap(){val d=root();try{val lease=reserve(d,File(d,"cap.bin"),1024L);assertTrue(lease.commit(1025L) is DownloadCacheCommitResult.Rejected);lease.close()}finally{d.deleteRecursively()}}
+ @Test fun sameTargetReservationIsThreadSafe(){val d=root();try{val t=File(d,"thread.bin");val held=reserve(d,t,1024L);val ex=java.util.concurrent.Executors.newSingleThreadExecutor();try{val result=ex.submit<DownloadCacheReservationAttempt>{DownloadCacheCoordinator.tryReserve(d,t,1024L)}.get(2,java.util.concurrent.TimeUnit.SECONDS);assertTrue(result===DownloadCacheReservationAttempt.Busy)}finally{held.close();ex.shutdownNow()}}finally{d.deleteRecursively()}}
+ @Test fun externalSymlinkIsNeverSelectedForEviction(){val d=root();val outside=File(d.parentFile,"outside-cache-"+System.nanoTime()+".bin");try{file(d,"ordinary0.bin",1L,1L);val link=File(d,"external-link.bin");outside.writeBytes(byteArrayOf(1));Files.createSymbolicLink(link.toPath(),outside.toPath());val ordinary=(1 until 10).map{file(d,"ordinary$it.bin",1L,it.toLong()+1L)};val plan=DownloadCacheQuota.plan(ordinary+link,File(d,"new.bin"),1L);assertTrue(plan.allowed);assertFalse(link in plan.evictFiles)}finally{outside.delete();d.deleteRecursively()}}
+}

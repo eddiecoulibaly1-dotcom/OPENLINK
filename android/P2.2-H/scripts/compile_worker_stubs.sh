@@ -20,6 +20,7 @@ kotlinc -language-version 2.0 \
   "$ROOT/app/src/main/java/com/openlinkrf/mobile/DownloadEngine.kt" \
   "$ROOT/app/src/main/java/com/openlinkrf/mobile/OkHttpPinnedDownloadHttpClient.kt" \
   "$ROOT/app/src/main/java/com/openlinkrf/mobile/DownloadCacheQuota.kt" \
+  "$ROOT/app/src/main/java/com/openlinkrf/mobile/DownloadCacheCoordinator.kt" \
   "$ROOT/app/src/main/java/com/openlinkrf/mobile/DailyDownloadBudgetModel.kt" \
   "$ROOT/app/src/main/java/com/openlinkrf/mobile/DailyDownloadBudgetStore.kt" \
   "$ROOT/app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt" \

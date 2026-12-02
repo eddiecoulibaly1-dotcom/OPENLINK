@@ -115,9 +115,12 @@ class OpenLinkDownloadWorker(context: Context, parameters: WorkerParameters) : W
             TransferDecision.ALLOW_NOW -> Unit
         }
         if (!directory.exists() && !directory.mkdirs()) return Result.failure(Data.Builder().putString("reason", "Impossible de créer le dossier de téléchargement.").build())
-        val quotaPlan = DownloadCacheQuota.plan(directory.listFiles()?.toList().orEmpty(), target, expectedBytes)
-        if (!quotaPlan.allowed) return Result.failure(Data.Builder().putString("reason", "Quota local 100 MiB / 10 fichiers atteint; supprimer un contenu téléchargé.").build())
-
+        val cacheLease = when (val attempt = DownloadCacheCoordinator.tryReserve(directory, target, expectedBytes)) {
+            is DownloadCacheReservationAttempt.Acquired -> attempt.lease
+            DownloadCacheReservationAttempt.Busy -> return Result.retry()
+            is DownloadCacheReservationAttempt.Rejected -> return Result.failure(Data.Builder().putString("reason", attempt.reason).build())
+        }
+        try {
         // User-entered size is a hard payload cap. Reservations prevent concurrent jobs overspending the daily budget.
         // Eviction is postponed until a successful replacement so failed transfers do not erase older cached files.
         val workId = id.toString()
@@ -156,15 +159,18 @@ class OpenLinkDownloadWorker(context: Context, parameters: WorkerParameters) : W
             val pendingCharge = finalReceived - lastChargedBytes
             if (pendingCharge > 0 && !budgetStore.charge(workId, pendingCharge)) chargeFailed = true
             if (chargeFailed) return Result.failure(Data.Builder().putString("reason", "Comptabilisation du budget impossible; transfert interrompu.").build())
+            fun cleanupEvicted(victim: File) {
+                val victimKey = victim.name.removeSuffix(".bin")
+                DownloadResumeStore.clear(victim)
+                metadataPrefs.edit().remove("$victimKey.etag").remove("$victimKey.modified")
+                    .remove("$victimKey.bytes").remove("$victimKey.sha256").remove("$victimKey.source").apply()
+            }
             return when (result) {
                 is DownloadResult.Downloaded -> {
-                    val actualQuota = DownloadCacheQuota.plan(directory.listFiles()?.toList().orEmpty(), target, result.bytes.coerceAtLeast(1L))
-                    if (!actualQuota.allowed) return Result.failure(Data.Builder().putString("reason", "Le cache local dépasse son quota après transfert.").build())
-                    actualQuota.evictFiles.forEach { victim ->
-                        val victimKey = victim.name.removeSuffix(".bin")
-                        if (!victim.delete() && victim.exists()) return Result.retry()
-                        DownloadResumeStore.clear(victim)
-                        metadataPrefs.edit().remove("$victimKey.etag").remove("$victimKey.modified").remove("$victimKey.bytes").remove("$victimKey.sha256").remove("$victimKey.source").apply()
+                    when (val commit = cacheLease.commit(result.bytes.coerceAtLeast(1L), ::cleanupEvicted)) {
+                        is DownloadCacheCommitResult.Committed -> Unit
+                        is DownloadCacheCommitResult.Rejected -> return if (commit.retryable) Result.retry()
+                            else Result.failure(Data.Builder().putString("reason", commit.reason).build())
                     }
                     val sourceLabel = try { java.net.URI(url).host?.take(100) ?: "Source HTTPS" } catch (_: Exception) { "Source HTTPS" }
                     metadataPrefs.edit().putString("$key.etag", result.metadata.etag).putString("$key.modified", result.metadata.lastModified)
@@ -172,6 +178,14 @@ class OpenLinkDownloadWorker(context: Context, parameters: WorkerParameters) : W
                     Result.success(Data.Builder().putLong("bytes_downloaded", result.networkBytes).putLong("file_bytes", result.bytes).putString("sha256", result.sha256).build())
                 }
                 is DownloadResult.NotModified -> {
+                    val cachedBytes = target.length()
+                    val quotaBytes = cachedBytes.coerceAtLeast(1L)
+                    if (quotaBytes > expectedBytes) return Result.failure(Data.Builder().putString("reason", "La copie locale HTTP 304 dépasse le plafond réservé.").build())
+                    when (val commit = cacheLease.commit(quotaBytes, ::cleanupEvicted)) {
+                        is DownloadCacheCommitResult.Committed -> Unit
+                        is DownloadCacheCommitResult.Rejected -> return if (commit.retryable) Result.retry()
+                            else Result.failure(Data.Builder().putString("reason", commit.reason).build())
+                    }
                     metadataPrefs.edit().putString("$key.etag", result.metadata.etag).putString("$key.modified", result.metadata.lastModified).apply()
                     Result.success(Data.Builder().putLong("bytes_downloaded", 0L).putBoolean("cache_reused", true).build())
                 }
@@ -179,6 +193,9 @@ class OpenLinkDownloadWorker(context: Context, parameters: WorkerParameters) : W
             }
         } finally {
             budgetStore.release(workId)
+        }
+        } finally {
+            cacheLease.close()
         }
         }
     }
