@@ -28,7 +28,8 @@ object DownloadCacheCoordinator {
         directory: File,
         target: File,
         maximumBytes: Long,
-        availableBytes: Long = directory.usableSpace
+        availableBytes: Long = directory.usableSpace,
+        ledgerDirectory: File = File(directory, LEDGER_DIRECTORY)
     ): DownloadCacheReservationAttempt {
         if (maximumBytes !in 1..DownloadCacheQuota.MAX_ITEM_BYTES) {
             return DownloadCacheReservationAttempt.Rejected("Plafond de réservation cache invalide.")
@@ -64,7 +65,7 @@ object DownloadCacheCoordinator {
             initialLastModified = initialLastModified,
             createdAtMillis = System.currentTimeMillis().coerceAtLeast(1L)
         )
-        val ledger = ledgerFor(directoryPath)
+        val ledger = ledgerFor(ledgerDirectory)
         return when (val result = ledger.reserve(reservation) { active ->
             if (Files.isSymbolicLink(target.toPath())) return@reserve "La destination cache est devenue un lien symbolique."
             val files = directory.listFiles()?.toList()
@@ -104,7 +105,7 @@ object DownloadCacheCoordinator {
     }
 
     class Lease internal constructor(
-        private val ledger: DownloadCacheReservationLedger,
+        internal val ledger: DownloadCacheReservationLedger,
         internal val handle: CacheReservationHandle,
         internal val reservation: PersistedCacheReservation
     ) : AutoCloseable {
@@ -131,7 +132,7 @@ object DownloadCacheCoordinator {
         actualBytes: Long,
         onEvict: (File) -> Unit
     ): DownloadCacheCommitResult {
-        val result = leaseLedger(lease).update { active ->
+        val result = lease.ledger.update { active ->
             val current = active.firstOrNull { it.id == lease.reservation.id }
                 ?: return@update active to DownloadCacheCommitResult.Rejected("Réservation cache absente ou expirée.")
             if (lease.isClosed()) {
@@ -172,11 +173,8 @@ object DownloadCacheCoordinator {
         return commitResult
     }
 
-    private fun leaseLedger(lease: Lease): DownloadCacheReservationLedger =
-        DownloadCacheReservationLedger(File(lease.reservation.directoryPath, LEDGER_DIRECTORY))
-
-    private fun ledgerFor(directoryPath: String): DownloadCacheReservationLedger =
-        DownloadCacheReservationLedger(File(directoryPath, LEDGER_DIRECTORY))
+    private fun ledgerFor(ledgerDirectory: File): DownloadCacheReservationLedger =
+        DownloadCacheReservationLedger(ledgerDirectory)
 
     private fun pendingTotals(
         directoryPath: String,
