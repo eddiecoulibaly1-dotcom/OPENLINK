@@ -45,6 +45,10 @@ required=(
   "app/src/main/java/com/openlinkrf/mobile/WorkStopReasonFormatter.kt"
   "app/src/test/java/com/openlinkrf/mobile/WorkStopReasonFormatterTest.kt"
   "scripts/WorkStopReasonFormatterTestRunner.kt"
+  "app/src/main/java/com/openlinkrf/mobile/ProcessExitDiagnostics.kt"
+  "app/src/main/java/com/openlinkrf/mobile/ApplicationExitInfoReader.kt"
+  "app/src/test/java/com/openlinkrf/mobile/ProcessExitDiagnosticsTest.kt"
+  "scripts/ProcessExitDiagnosticsTestRunner.kt"
   "scripts/android-stubs/androidx/work/WorkInfo.kt"
   "app/src/main/java/com/openlinkrf/mobile/SystemProxyPolicy.kt"
   "app/src/main/java/com/openlinkrf/mobile/PublicDnsPolicy.kt"
@@ -74,6 +78,14 @@ if grep -Eq 'ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|ACCESS_WIFI_STATE|CHANG
 fi
 
 grep -Fq 'registerDefaultNetworkCallback' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
+grep -Fq 'getHistoricalProcessExitReasons' app/src/main/java/com/openlinkrf/mobile/ApplicationExitInfoReader.kt
+grep -Fq 'ProcessExitDiagnostics.normalize' app/src/main/java/com/openlinkrf/mobile/ApplicationExitInfoReader.kt
+grep -Fq 'ApplicationExitInfoReader.read' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
+grep -Fq 'ProcessExitDiagnostics.label' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
+if grep -Eq 'getTraceInputStream|getProcessStateSummary' app/src/main/java/com/openlinkrf/mobile/ApplicationExitInfoReader.kt; then
+  echo "::error::Process-exit diagnostics must not read traces or process-state payloads."
+  exit 1
+fi
 grep -Fq 'Settings.Panel.ACTION_INTERNET_CONNECTIVITY' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
 grep -Fq 'class CidrRange private constructor' app/src/main/java/com/openlinkrf/mobile/CidrRange.kt
 grep -Fq 'MAX_BYTES = 25L * 1024 * 1024' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
