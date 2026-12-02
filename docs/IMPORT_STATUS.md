@@ -480,3 +480,14 @@ Official Android references checked this cycle:
 - UIDT stop, Task Manager process termination, retry and persistent-state requirements: https://developer.android.com/develop/background-work/background-tasks/uidt
 - WorkManager unique-work conflict policies: https://developer.android.com/develop/background-work/background-tasks/persistent/how-to/manage-work
 - Android app-private cache/security guidance: https://developer.android.com/privacy-and-security/security-best-practices
+
+
+### Batch 34 final source read-back
+
+- Follow-up test refinement commit: `90e400a3cfb311e58db7b5a3d308f8470bace22b`; quota runner now explicitly tests an existing completed target plus its persisted partial as one replacement slot.
+- GitHub read-back blob SHA for `DownloadCacheQuota.kt`: `05ff1fb25a554ebdc6f99d2563111e457bc420ed`; local `git hash-object` matches exactly.
+- GitHub read-back blob SHA for `DownloadCacheQuotaTestRunner.kt`: `4dc56a71254eb193c5cc966b227e044ea55b8528`; local `git hash-object` matches exactly.
+- GitHub read-back blob SHA for `DownloadCacheCoordinatorTestRunner.kt`: `0b771eb90ac384f627234fa824e3935cb601f91c`; local `git hash-object` matches exactly.
+- Re-ran the two standalone Kotlin suites against those exact committed quota/coordinator/runner sources: **11/11 quota PASS; 10/10 coordinator PASS**.
+- Android Gradle/JUnit and GitHub Actions run results remain unavailable for this cycle; no new APK is claimed.
+- Current compare: `import/full-p2-2-h` is 237 commits ahead and 2 behind `main`; `main` remains `f20f7f3a2fbcee7e21fd0b302c34547e372a8669`.
