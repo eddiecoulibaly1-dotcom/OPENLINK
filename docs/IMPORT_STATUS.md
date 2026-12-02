@@ -545,3 +545,22 @@ Run links:
 - Main remains unchanged; no PR merge, production, signing, secrets, or release changes.
 
 See android/P2.2-H/docs/UIDT_BATCH_36.md.
+
+
+### Batch 36 final verification — Run 55 / Run 72 (2026-12-02 UTC)
+
+- Final Android source/report commit tested: 2fd2058a4cdd354642a7fd49a9d31b84af2160d6. Subsequent commit a8d33e88e828a7e4826edda7f17cf54d629184b4 updates only this report; e4d4437e9d0ae83d09c4a8395bbe508415030fe5 remains the prior root-status commit.
+- Android Run 55 [46841742317](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46841742317): **SUCCESS**. JDK17, Android SDK35, Build Tools35, Gradle8.9, source verifier, testDebugUnitTest, assembleDebug, SHA-256 and upload all passed. Gradle reported BUILD SUCCESSFUL in 1m 19s.
+- Model Run 72 [46841742131](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46841742131): **SUCCESS**. 313 PASS lines, 0 FAIL lines. Cross-process DownloadDestinationLock runner: 10/10 PASS, including child-JVM lock contention and successful reacquisition after forcible child termination.
+- Artifact ID 15584072444, name OPENLINK-P2.2-H-debug-apk, ZIP size 3,283,835 bytes, ZIP SHA-256 6793569b5f04e2ec31e731430dd642297176f8bf23fdc313c1609aa510029f15. Downloaded and checked independently.
+- APK version 0.5.0-alpha.14, versionCode 18; size 9,283,536 bytes; embedded and independently calculated SHA-256 ea9c2cf5640beb68ca58e9aaa32c40035ded3dbc6852e496e80123f062046850. Outer ZIP and APK ZIP integrity passed. Artifact expires 2026-12-16T08:31:03Z.
+- Current branch after report/status updates: import/full-p2-2-h. Current recursive tree: 215 entries, 160 blobs, 116 blobs under android/P2.2-H, not truncated. Compare to main: 258 commits ahead, 2 behind, 153 changed paths. main remains f20f7f3a2fbcee7e21fd0b302c34547e372a8669. PRs #2, #4, #5 remain open/draft/unmerged.
+- No physical device or ADB is available. No Android 14/16 on-device runtime, process-kill, notification, or storage-pressure acceptance is claimed.
+- Original ProxySafe archive remains unavailable for exact 113-path/SHA-256 reconciliation. Current blob counts are not proof of full import.
+- Cross-process locking is per destination only. Aggregate cache and daily-budget reservations remain process-local; lock files are retained and not yet garbage-collected. No production, signing, secrets, release, or main-branch changes.
+
+Links:
+- Android Run 55: https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46841742317
+- Model Run 72: https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46841742131
+- Artifact: https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46841742317/artifacts/15584072444
+- Batch 36 report: https://github.com/eddiecoulibaly1-dotcom/OPENLINK/blob/import/full-p2-2-h/android/P2.2-H/docs/UIDT_BATCH_36.md
