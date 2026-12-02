@@ -9,9 +9,14 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.Build
 import android.os.PersistableBundle
-import java.security.MessageDigest
 
-data class UidtScheduleResult(val success: Boolean, val jobId: Int?, val message: String)
+data class UidtScheduleResult(
+    val success: Boolean,
+    val jobId: Int?,
+    val message: String,
+    val alreadyActive: Boolean = false,
+    val fallbackAllowed: Boolean = true
+)
 data class UidtDownloadStatus(val state: String, val transferredBytes: Long, val reason: String?, val stopReason: Int?, val updatedAtMillis: Long)
 
 /** Schedules only a user-confirmed OPENLINK download as a real Android 14+ UIDT JobService. */
@@ -24,12 +29,85 @@ object UidtDownloadScheduler {
     private const val PREFIX = "job."
     private const val BACKOFF_MILLIS = 15L * 60 * 1000
 
+    /**
+     * JobScheduler.schedule() replaces and stops a currently running job with the same ID.
+     * Inspect pending and executing jobs first; never silently replace a live URL transfer.
+     */
+    @Synchronized
     fun schedule(context: Context, url: String, maximumBytes: Long, allowMetered: Boolean): UidtScheduleResult {
         if (Build.VERSION.SDK_INT < 34) return UidtScheduleResult(false, null, "UIDT exige Android 14 ou ultérieur.")
-        if (maximumBytes !in 1..UidtTransferEligibilityPolicy.MAX_TRANSFER_BYTES) return UidtScheduleResult(false, null, "Plafond de transfert hors limites.")
+        if (maximumBytes !in 1..UidtTransferEligibilityPolicy.MAX_TRANSFER_BYTES) {
+            return UidtScheduleResult(false, null, "Plafond de transfert hors limites.")
+        }
+
+        val jobScheduler = try {
+            context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
+        } catch (e: Exception) {
+            return UidtScheduleResult(
+                false, null, "JobScheduler indisponible; aucun transfert de remplacement n'a été programmé.",
+                fallbackAllowed = false
+            )
+        }
+        val component = ComponentName(context, OpenLinkUidtDownloadJobService::class.java)
+        val proposedJobId = UidtScheduleConflictPolicy.stableJobId(url)
+        val existingJobs = try {
+            jobScheduler.allPendingJobs.map { job ->
+                val jobExtras = job.extras
+                UidtScheduledJobDescriptor(
+                    jobId = job.id,
+                    serviceClassName = job.service?.className,
+                    url = jobExtras.getString(EXTRA_URL),
+                    maximumBytes = if (jobExtras.containsKey(EXTRA_MAXIMUM_BYTES))
+                        jobExtras.getLong(EXTRA_MAXIMUM_BYTES) else null,
+                    allowMetered = if (jobExtras.containsKey(EXTRA_ALLOW_METERED))
+                        jobExtras.getBoolean(EXTRA_ALLOW_METERED) else null
+                )
+            }
+        } catch (e: Exception) {
+            return UidtScheduleResult(
+                false, null,
+                "Impossible de vérifier les transferts UIDT déjà actifs; aucun repli concurrent n'a été lancé.",
+                fallbackAllowed = false
+            )
+        }
+
+        val conflict = UidtScheduleConflictPolicy.decide(
+            UidtScheduleRequest(url, maximumBytes, allowMetered),
+            proposedJobId,
+            existingJobs,
+            component.className
+        )
+        when (conflict.kind) {
+            UidtScheduleConflictKind.ALREADY_ACTIVE,
+            UidtScheduleConflictKind.ACTIVE_SETTINGS_DIFFER -> {
+                val activeId = conflict.jobId ?: return UidtScheduleResult(
+                    false, null, "État de transfert actif incohérent; aucune modification effectuée.",
+                    fallbackAllowed = false
+                )
+                rememberLatestJob(context, activeId)
+                val message = if (conflict.kind == UidtScheduleConflictKind.ALREADY_ACTIVE) {
+                    "Un transfert pour cette URL est déjà en attente ou en cours (job $activeId). Aucun doublon n'a été créé."
+                } else {
+                    "Un transfert pour cette URL est déjà en attente ou en cours (job $activeId) avec d'autres paramètres. " +
+                        "Le plafond et le consentement existants sont conservés; aucun remplacement ni transfert concurrent n'a été lancé."
+                }
+                return UidtScheduleResult(true, activeId, message, alreadyActive = true, fallbackAllowed = false)
+            }
+            UidtScheduleConflictKind.JOB_ID_COLLISION -> {
+                return UidtScheduleResult(
+                    false, null,
+                    "Collision d'identifiant JobScheduler ($proposedJobId). Aucun job existant n'a été remplacé.",
+                    fallbackAllowed = false
+                )
+            }
+            UidtScheduleConflictKind.SCHEDULE_NEW -> Unit
+        }
+
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (!notificationManager.areNotificationsEnabled()) return UidtScheduleResult(false, null, "Notifications non autorisées; repli WorkManager.")
-        val jobId = stableJobId(url, maximumBytes)
+        if (!notificationManager.areNotificationsEnabled()) {
+            return UidtScheduleResult(false, null, "Notifications non autorisées; repli WorkManager.", fallbackAllowed = true)
+        }
+
         val extras = PersistableBundle().apply {
             putString(EXTRA_URL, url)
             putLong(EXTRA_MAXIMUM_BYTES, maximumBytes)
@@ -42,7 +120,7 @@ object UidtDownloadScheduler {
                 if (!allowMetered) addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
             }
             .build()
-        val info = JobInfo.Builder(jobId, ComponentName(context, OpenLinkUidtDownloadJobService::class.java))
+        val info = JobInfo.Builder(proposedJobId, component)
             .setUserInitiated(true)
             .setRequiredNetwork(networkRequest)
             .setRequiresBatteryNotLow(true)
@@ -53,12 +131,14 @@ object UidtDownloadScheduler {
             .setExtras(extras)
             .build()
         return try {
-            val result = (context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler).schedule(info)
+            val result = jobScheduler.schedule(info)
             if (result == JobScheduler.RESULT_SUCCESS) {
-                rememberLatestJob(context, jobId)
-                writeStatus(context, jobId, "programmé", 0L, null, null)
-                UidtScheduleResult(true, jobId, "UIDT programmé.")
-            } else UidtScheduleResult(false, null, "JobScheduler a refusé la programmation UIDT (code $result).")
+                rememberLatestJob(context, proposedJobId)
+                writeStatus(context, proposedJobId, "programmé", 0L, null, null)
+                UidtScheduleResult(true, proposedJobId, "UIDT programmé.")
+            } else {
+                UidtScheduleResult(false, null, "JobScheduler a refusé la programmation UIDT (code $result).")
+            }
         } catch (e: SecurityException) {
             UidtScheduleResult(false, null, "Permission UIDT ou condition système refusée : ${safeMessage(e)}")
         } catch (e: IllegalArgumentException) {
@@ -89,7 +169,10 @@ object UidtDownloadScheduler {
     fun notificationId(jobId: Int): Int = 50_000 + (jobId % 10_000)
 
     fun isPending(context: Context, jobId: Int): Boolean =
-        runCatching { (context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler).getPendingJob(jobId) != null }.getOrDefault(false)
+        runCatching {
+            (context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler)
+                .allPendingJobs.any { it.id == jobId }
+        }.getOrDefault(false)
 
     fun writeStatus(context: Context, jobId: Int, state: String, transferredBytes: Long, reason: String?, stopReason: Int?) {
         val key = PREFIX + jobId + "."
@@ -110,13 +193,6 @@ object UidtDownloadScheduler {
         return UidtDownloadStatus(prefs.getString(key + "state", "inconnu") ?: "inconnu",
             prefs.getLong(key + "bytes", 0L), prefs.getString(key + "reason", null),
             stop.takeUnless { it == Int.MIN_VALUE }, prefs.getLong(key + "updated", 0L))
-    }
-
-    private fun stableJobId(url: String, maximumBytes: Long): Int {
-        val digest = MessageDigest.getInstance("SHA-256").digest("$url|$maximumBytes".toByteArray(Charsets.UTF_8))
-        val raw = ((digest[0].toInt() and 0xff) shl 24) or ((digest[1].toInt() and 0xff) shl 16) or
-            ((digest[2].toInt() and 0xff) shl 8) or (digest[3].toInt() and 0xff)
-        return 100_000 + ((raw and Int.MAX_VALUE) % 800_000)
     }
 
     private fun safeMessage(error: Throwable): String = (error.message ?: error.javaClass.simpleName).take(120).replace('\n', ' ')
