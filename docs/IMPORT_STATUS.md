@@ -314,3 +314,13 @@ Next: import remaining archive files in verified small batches; review backup ex
 - Model/adapter Run `46782353138` on workflow-update head `f8be08d19f3d9b4b45b3783e72bade48260259ae`: SUCCESS, 280 PASS output lines, no Node 20 deprecation warning.
 - Android P2.2-H build Run `46782353326` and diagnostic MVP APK Run `46782353147` were still in progress at the Android Gradle build step when this note was recorded. No result or artifact is claimed for those two runs yet.
 - Current code APK remains the independently verified Run `46781682278` artifact described above; workflow-only changes do not alter its APK bytes.
+
+
+## Run 36 — Node 24 build refresh and diagnostic retry (2026-12-02 00:55 UTC)
+
+- P2.2-H Android build Run `46782353326` on the Node 24 action versions completed **SUCCESS**. The JDK17 / SDK35 / Build Tools35.0.0 / Gradle8.9 source verifier, `testDebugUnitTest`, `assembleDebug`, APK checksum and artifact upload all passed.
+- Refreshed artifact ID `15556558873`, ZIP SHA-256 `8690d77236c15f6e70a92019da86d6a75e021a6e28fdb017db53b47ea0056b67`.
+- Extracted refreshed APK size 9,152,308 bytes; SHA-256 `987074eae6dc1f87915fce0b5bdd53d9aaf1e9d1bdbbff3a5f07067e7126f73b`. Embedded checksum matches; APK ZIP integrity and DEX/manifest/resources checks passed.
+- The diagnostic MVP workflow Run `46782353147` failed only because Maven Central returned HTTP 429 for multiple dependency POMs during Gradle resolution. The failed job was re-run as attempt 2; it was queued when recorded. This is treated as transient repository rate limiting, not as a source regression.
+- Node 20 action warnings are gone after the action migration. The SDK setup still emits the non-blocking warning that `sdkmanager` is deprecated in favor of Android CLI. Official Android documentation now recommends `android sdk install`; migrate this separately after validating the CLI availability in the CI image.
+- Current verified P2.2-H APK remains a debug alpha built from the partial imported tree plus generated integration scaffold. No phone/ADB or live-network test is claimed.
