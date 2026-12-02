@@ -476,9 +476,9 @@ class MainActivity : Activity() {
                                 DateFormat.SHORT,
                                 DateFormat.MEDIUM
                             ).format(Date(record.timestampMillis))
-                            append("\${index + 1}. $date\n")
-                            append("Motif : \${ProcessExitDiagnostics.label(Build.VERSION.SDK_INT, record.reasonCode, record.status)}\n")
-                            append("Code de statut système : \${record.status}\n")
+                            append((index + 1).toString() + ". " + date + "\n")
+                            append("Motif : " + ProcessExitDiagnostics.label(Build.VERSION.SDK_INT, record.reasonCode, record.status) + "\n")
+                            append("Code de statut système : " + record.status + "\n")
                             record.description?.let {
                                 append("Détail Android (indicatif) : $it\n")
                             }
