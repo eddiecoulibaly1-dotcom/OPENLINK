@@ -491,3 +491,10 @@ Official Android references checked this cycle:
 - Re-ran the two standalone Kotlin suites against those exact committed quota/coordinator/runner sources: **11/11 quota PASS; 10/10 coordinator PASS**.
 - Android Gradle/JUnit and GitHub Actions run results remain unavailable for this cycle; no new APK is claimed.
 - Current compare: `import/full-p2-2-h` is 237 commits ahead and 2 behind `main`; `main` remains `f20f7f3a2fbcee7e21fd0b302c34547e372a8669`.
+
+
+### Batch 34 — transient disk peak limitation
+
+- The 100 MiB / 10-file rule is a logical cache-payload quota, not a strict filesystem peak reservation. Replacing a completed `.bin` can temporarily coexist with a growing `.resume.part` until the atomic final move.
+- `StatFs` low-storage checks are a separate guard, not a disk-block reservation.
+- Next P2: model old target bytes plus the remaining bytes of a resumable partial without double-counting its persisted prefix; add boundary tests for old `.bin` + partial at multiple prefix sizes. Never discard a valid partial merely to satisfy a quota.
