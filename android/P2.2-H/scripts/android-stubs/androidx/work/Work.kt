@@ -6,7 +6,7 @@ import java.util.concurrent.TimeUnit
 
 enum class BackoffPolicy { EXPONENTIAL }
 enum class NetworkType { UNMETERED, NOT_ROAMING }
-enum class ExistingWorkPolicy { REPLACE }
+enum class ExistingWorkPolicy { REPLACE, APPEND_OR_REPLACE }
 
 class Constraints {
     class Builder {

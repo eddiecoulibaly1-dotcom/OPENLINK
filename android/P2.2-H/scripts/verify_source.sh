@@ -36,6 +36,7 @@ required=(
   "scripts/compile_worker_stubs.sh"
   "scripts/run_okhttp_pinned_client_tests.sh"
   "scripts/run_download_engine_tests.sh"
+  "scripts/android-stubs/androidx/work/Work.kt"
 )
 
 for path in "${required[@]}"; do
@@ -60,6 +61,7 @@ grep -Fq 'Settings.Panel.ACTION_INTERNET_CONNECTIVITY' app/src/main/java/com/ope
 grep -Fq 'class CidrRange private constructor' app/src/main/java/com/openlinkrf/mobile/CidrRange.kt
 grep -Fq 'MAX_BYTES = 25L * 1024 * 1024' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
 grep -Fq 'ExistingWorkPolicy.APPEND_OR_REPLACE' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
+grep -Fq 'APPEND_OR_REPLACE' scripts/android-stubs/androidx/work/Work.kt
 if grep -Fq 'ExistingWorkPolicy.REPLACE' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt; then
   echo "::error::WorkManager must not cancel an active same-URL transfer."
   exit 1

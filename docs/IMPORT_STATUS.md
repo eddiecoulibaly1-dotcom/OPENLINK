@@ -411,3 +411,14 @@ See \`android/P2.2-H/docs/UIDT_BATCH_30.md\`.
 - The failed model run had already passed the combined model/policy suite and shell syntax checks; persistent-store/pinned-adapter step then failed at the missing compile input. No successful result is claimed for the failed run.
 - Batch31 follow-up commit is intended to re-run both model/adapters and Android Gradle CI. The original ProxySafe archive remains absent from workspace/Library; full 113-path archive reconciliation is still pending.
 
+
+
+## Run 16 CI follow-up / Batch 32 — WorkManager stub API parity (2026-12-02 UTC)
+
+- Batch31 model Run \`46814389215\`: combined model/policy suite **PASS**; daily budget, resume store, pinned OkHttp adapter and local cache scripts **PASS**; Worker stub compilation **FAIL** because the minimal WorkManager test stub exposed only \`ExistingWorkPolicy.REPLACE\` and did not model the newly used \`APPEND_OR_REPLACE\` enum constant.
+- The production dependency is \`androidx.work:work-runtime-ktx:2.12.0\`; the earlier Android Gradle build Run \`46814187831\` compiled and tested the application code successfully with the real dependency.
+- Batch32 adds \`APPEND_OR_REPLACE\` to the minimal \`ExistingWorkPolicy\` stub and makes \`verify_source.sh\` require/assert that API parity. No production application code changes.
+- Android build Run \`46814389161\` on Batch31 was still running at the time this fix was prepared; Batch32 triggers fresh Android and model CI.
+- Latest downloaded APK is alpha.10 from successful Run \`46814187831\` (Batch30 code): 9,235,432 bytes, SHA-256 \`26708a41f1b41131d4adc0eedf37d351661825f90a5d1bbd25b6f1d4f03865c2\`; ZIP and internal checksum verified. It contains Batch30's shared lock and APPEND_OR_REPLACE application code, but predates Batch31/32 test-harness-only fixes.
+- Full ProxySafe archive reconciliation and physical-device validation remain open.
+
