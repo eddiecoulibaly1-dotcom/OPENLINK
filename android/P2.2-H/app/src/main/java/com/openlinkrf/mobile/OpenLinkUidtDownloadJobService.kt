@@ -25,16 +25,31 @@ class OpenLinkUidtDownloadJobService : JobService() {
 
     override fun onStartJob(params: JobParameters): Boolean {
         if (Build.VERSION.SDK_INT < 34) return false
-        if (!getSystemService(NotificationManager::class.java).areNotificationsEnabled()) {
-            UidtDownloadScheduler.writeStatus(this, params.jobId, "différé", 0L, "Notifications désactivées avant le démarrage UIDT.", null)
+        val notificationsEnabled = getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+        val jobNetwork = params.network
+        when (UidtJobStartPolicy.decide(notificationsEnabled, jobNetwork != null)) {
+            UidtJobStartDecision.NOTIFICATIONS_DISABLED -> {
+                UidtDownloadScheduler.writeStatus(this, params.jobId, "différé", 0L, "Notifications désactivées avant le démarrage UIDT.", null)
+                return false
+            }
+            UidtJobStartDecision.NETWORK_UNAVAILABLE -> {
+                UidtDownloadScheduler.writeStatus(this, params.jobId, "différé", 0L, "JobScheduler n'a fourni aucun Network pour ce transfert; aucun réseau par défaut n'est substitué.", null)
+                return false
+            }
+            UidtJobStartDecision.START -> Unit
+        }
+        val boundNetwork = jobNetwork ?: return false
+
+        val extras = params.extras
+        val url = extras.getString(UidtDownloadScheduler.EXTRA_URL)?.takeIf { it.isNotBlank() && it.length <= 4096 }
+        if (url == null) {
+            UidtDownloadScheduler.writeStatus(this, params.jobId, "échec", 0L, "URL UIDT absente ou invalide.", null)
             return false
         }
-        val extras = params.extras
-        val url = extras.getString(UidtDownloadScheduler.EXTRA_URL) ?: return false
         val maximumBytes = extras.getLong(UidtDownloadScheduler.EXTRA_MAXIMUM_BYTES, -1L)
         val allowMetered = extras.getBoolean(UidtDownloadScheduler.EXTRA_ALLOW_METERED, false)
-        if (maximumBytes !in 1..OpenLinkDownloadScheduler.MAX_BYTES || url.length > 4096) {
-            UidtDownloadScheduler.writeStatus(this, params.jobId, "échec", 0L, "Paramètres UIDT invalides.", null)
+        if (maximumBytes !in 1..OpenLinkDownloadScheduler.MAX_BYTES) {
+            UidtDownloadScheduler.writeStatus(this, params.jobId, "échec", 0L, "Plafond de transfert UIDT invalide.", null)
             return false
         }
 
@@ -43,18 +58,13 @@ class OpenLinkUidtDownloadJobService : JobService() {
         createNotificationChannel()
         val notificationId = UidtDownloadScheduler.notificationId(params.jobId)
         setNotification(params, notificationId, buildNotification(params.jobId, "Préparation du téléchargement…"), JOB_END_NOTIFICATION_POLICY_REMOVE)
-        val jobNetwork = params.network
-        if (jobNetwork == null) {
-            UidtDownloadScheduler.writeStatus(this, params.jobId, "différé", 0L, "JobScheduler n'a fourni aucun Network pour ce transfert; aucun réseau par défaut n'est substitué.", null)
-            return false
-        }
         val previousBytes = UidtDownloadScheduler.readStatus(this, params.jobId)?.transferredBytes ?: 0L
         UidtDownloadScheduler.writeStatus(this, params.jobId, "en cours", previousBytes, null, null)
 
         active.future = executor.submit {
             val outcome = runCatching {
                 UidtDownloadRunner(applicationContext).execute(
-                    jobId = params.jobId, url = url, maximumBytes = maximumBytes, allowMetered = allowMetered, network = jobNetwork,
+                    jobId = params.jobId, url = url, maximumBytes = maximumBytes, allowMetered = allowMetered, network = boundNetwork,
                     shouldStop = { active.cancelled.get() || Thread.currentThread().isInterrupted },
                     onProgress = { received ->
                         val cumulative = previousBytes + received

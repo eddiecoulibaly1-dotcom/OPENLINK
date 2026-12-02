@@ -93,3 +93,13 @@ Implemented a real Android 14+ JobScheduler User-Initiated Data Transfer path fo
 
 - Restored the original first positional constructor argument (StrictPublicHostResolver) and added the optional bound Android Network as the second parameter. Existing WorkManager and adapter-test call sites remain source-compatible; UIDT continues to use named boundNetwork/strictResolver arguments.
 - App version bumped to 0.5.0-alpha.8 (versionCode 12).
+
+
+## Batch 28 — UIDT start preflight and notification leak prevention
+
+- Fixed the early-return path that could publish an ongoing UIDT progress notification before confirming that JobScheduler supplied the constrained `JobParameters.network`.
+- Added `UidtJobStartPolicy`: notification permission and the JobScheduler-bound Network must both be present before the service registers the job as active or calls `setNotification()`.
+- Missing/blank/overlong URL and invalid transfer cap now record a failure status before any progress notification is created.
+- Added four JUnit cases and a standalone Kotlin/JVM runner.
+- `verify_source.sh` now checks source ordering: network availability and start policy must precede the first progress notification.
+- App version bumped to 0.5.0-alpha.9 (versionCode 13).

@@ -17,6 +17,9 @@ required=(
   "app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt"
   "app/src/main/java/com/openlinkrf/mobile/OkHttpPinnedDownloadHttpClient.kt"
   "app/src/main/java/com/openlinkrf/mobile/UidtDownloadScheduler.kt"
+  "app/src/main/java/com/openlinkrf/mobile/UidtJobStartPolicy.kt"
+  "app/src/test/java/com/openlinkrf/mobile/UidtJobStartPolicyTest.kt"
+  "scripts/UidtJobStartPolicyTestRunner.kt"
   "app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt"
   "app/src/main/java/com/openlinkrf/mobile/OpenLinkUidtDownloadJobService.kt"
   "app/src/main/java/com/openlinkrf/mobile/OpenLinkUidtStopReceiver.kt"
@@ -54,6 +57,15 @@ grep -Fq 'android.permission.RUN_USER_INITIATED_JOBS' "$manifest"
 grep -Fq 'android.permission.POST_NOTIFICATIONS' "$manifest"
 grep -Fq 'OpenLinkUidtStopReceiver' "$manifest"
 grep -Fq 'val jobNetwork = params.network' app/src/main/java/com/openlinkrf/mobile/OpenLinkUidtDownloadJobService.kt
+grep -Fq 'UidtJobStartPolicy.decide' app/src/main/java/com/openlinkrf/mobile/OpenLinkUidtDownloadJobService.kt
+job_service="app/src/main/java/com/openlinkrf/mobile/OpenLinkUidtDownloadJobService.kt"
+network_line="$(grep -nF 'val jobNetwork = params.network' "$job_service" | head -n1 | cut -d: -f1)"
+decision_line="$(grep -nF 'UidtJobStartPolicy.decide' "$job_service" | head -n1 | cut -d: -f1)"
+notification_line="$(grep -nF 'setNotification(params, notificationId' "$job_service" | head -n1 | cut -d: -f1)"
+if [[ -z "$network_line" || -z "$decision_line" || -z "$notification_line" ]] || (( network_line >= decision_line || decision_line >= notification_line )); then
+  echo "::error::UIDT must validate its JobScheduler network and notification permission before publishing progress notification."
+  exit 1
+fi
 grep -Fq 'boundNetwork?.socketFactory' app/src/main/java/com/openlinkrf/mobile/OkHttpPinnedDownloadHttpClient.kt
 grep -Fq 'boundNetwork?.getAllByName' app/src/main/java/com/openlinkrf/mobile/OkHttpPinnedDownloadHttpClient.kt
 grep -Fq 'setRequiredNetwork(networkRequest)' app/src/main/java/com/openlinkrf/mobile/UidtDownloadScheduler.kt

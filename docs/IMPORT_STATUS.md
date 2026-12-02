@@ -353,3 +353,16 @@ See [Run 37 report](ANDROID_NETWORK_CALLBACK_RUN37.md). Main remains unchanged. 
 - Local verified delivery files: /mnt/data/OPENLINK_RF_Mobile_P2.2-H_0.5.0-alpha.3_Run12.apk and .sha256.
 - No phone/ADB access. UIDT behavior, Task Manager stop/retry, notification permission and real network conditions still require physical Android 14+/16 validation.
 - main remains unchanged; PR #5 remains draft/open/unmerged; no production, release, signing or secret changes.
+
+
+## Run 14 / Batch 28 — UIDT notification preflight hardening (2026-12-02 UTC)
+
+- Verified current import branch before changes: `import/full-p2-2-h` HEAD `c3ec562ea82d5b06e792d62ae6199ca168b3cbae`; main remains `f20f7f3a2fbcee7e21fd0b302c34547e372a8669`.
+- Current recursive Git tree at the pre-change head: 194 entries, 139 blobs and 55 trees; 95 blobs are under `android/P2.2-H/`. These are Git-tree counts, not a verified count of the original 113 ProxySafe archive paths.
+- P2.2-H Android Run 13 `46797856141` and model/adapters Run `46797856158` both succeeded on alpha.8 commit `c3ec562ea82d5b06e792d62ae6199ca168b3cbae`. Android job passed JDK17, SDK35/Build Tools35.0.0, Gradle8.9, source verifier, JUnit, assembleDebug, SHA-256 and artifact upload. Model/adapters job passed combined policies, persistent stores, pinned HTTP adapter and Worker/transport stub compilation.
+- Run13 artifact `15564992558`, ZIP digest `cf875b24c75d913770e1dbc4339531dad26e1cfc53ae41e87e0320b37a7628df`. Downloaded ZIP integrity PASS. APK size 9,209,164 bytes; embedded and independently computed APK SHA-256 `55d691274e8bcb7c19d43a0586c31f281e08b38463c2730b0d415e56fc61465a`; APK ZIP integrity PASS; manifest, DEX and resources present. This is version 0.5.0-alpha.8.
+- Batch28 fixes an early-return path where the UIDT JobService could publish an ongoing notification before checking `JobParameters.network`. The start policy now requires notifications enabled and the exact JobScheduler-bound Network before registering the job or publishing progress. No default-network substitution is introduced.
+- Added four JUnit tests, a standalone model runner and a static source-order invariant. Version bumped to 0.5.0-alpha.9 / versionCode 13. The next CI run must validate these changes before a new APK is claimed.
+- The original ProxySafe ZIP is still absent from the current workspace and Library search. Full 113-file import remains incomplete and unverified; Git-tree counts are not substituted for archive reconciliation.
+- No phone/ADB access: Android 14/16 UIDT notifications, stop action, Task Manager stop, retry, captive portal, Wi-Fi/mobile, Data Saver, roaming and proxy acceptance remain pending.
+- main unchanged; PR #5 remains draft/open/unmerged. No production, signing, release or secrets changes.
