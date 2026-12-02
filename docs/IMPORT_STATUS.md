@@ -498,3 +498,17 @@ Official Android references checked this cycle:
 - The 100 MiB / 10-file rule is a logical cache-payload quota, not a strict filesystem peak reservation. Replacing a completed `.bin` can temporarily coexist with a growing `.resume.part` until the atomic final move.
 - `StatFs` low-storage checks are a separate guard, not a disk-block reservation.
 - Next P2: model old target bytes plus the remaining bytes of a resumable partial without double-counting its persisted prefix; add boundary tests for old `.bin` + partial at multiple prefix sizes. Never discard a valid partial merely to satisfy a quota.
+
+
+## Run 33 — Batch 35 transient disk-space preflight (2026-12-02 UTC)
+
+- Added a 16 MiB disk-space safety margin and a preflight for the old target plus one full incoming representation. Required free bytes are only the remaining bytes after the persisted partial prefix, plus the remaining reservations of other active downloads and the safety margin.
+- The prefix is not double-counted. Active reservation estimates shrink as a partial grows and recognize bytes already materialized in a completed replacement target.
+- WorkManager and UIDT now pass a fresh StatFs(directory).availableBytes snapshot to the shared coordinator. This is a preflight, not a guaranteed filesystem reservation; other processes can still consume storage afterward.
+- Fixed negative logical-growth accounting when an old cached target exceeds a new request cap; a negative reservation can no longer offset another transfer.
+- Added disk-space policy and coordinator regression cases, JUnit coverage, source-verifier gates, and bumped app version to 0.5.0-alpha.13 / versionCode 17.
+- Official Android references checked: https://developer.android.com/reference/android/os/StatFs ; https://developer.android.com/reference/android/os/storage/StorageManager ; https://developer.android.com/develop/background-work/background-tasks/uidt
+- GitHub Actions results and a new APK are not claimed until the committed model and Android workflows pass and the artifact is independently checked.
+- The original ProxySafe 113-file archive and expected SHA-256 remain unavailable for exact path/hash reconciliation. No physical Android device/ADB is available. main remains unchanged; open draft PRs remain unmerged.
+
+See android/P2.2-H/docs/UIDT_BATCH_35.md.
