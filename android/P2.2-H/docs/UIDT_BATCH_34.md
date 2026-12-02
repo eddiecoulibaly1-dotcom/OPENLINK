@@ -34,3 +34,9 @@ The shared cache quota previously counted completed `.bin` entries but ignored t
 3. Download the resulting artifact and independently verify embedded SHA-256 and APK ZIP integrity before publishing any new APK link.
 
 No CI success or new APK is claimed until both workflows finish and the artifact is checked.
+
+## Physical-storage caveat and next backlog
+
+The 100 MiB / 10-file policy is a logical cache-payload quota. During replacement of an existing completed `.bin`, the old file can remain present while the new `.resume.part` grows, until the final atomic move replaces it. The current reservation plan treats that target as one logical replacement slot; it is not a strict upper bound on transient filesystem bytes. `StatFs` low-storage checks remain a separate guard, not a reservation of disk blocks.
+
+Next P2 task: model the old completed file plus the remaining bytes of a target partial explicitly when calculating transient peak disk use, while avoiding double-counting the partial prefix. Add tests for target replacement with old `.bin` + partial at several prefix sizes. Do not delete a valid partial to make a reservation fit.
