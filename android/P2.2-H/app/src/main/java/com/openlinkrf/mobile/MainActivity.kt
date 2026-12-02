@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.Manifest
 import android.app.NotificationManager
+import android.app.job.JobScheduler
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -28,6 +29,7 @@ import androidx.work.WorkManager
 import java.net.URI
 import java.text.DateFormat
 import java.util.Date
+import java.io.File
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -213,6 +215,11 @@ class MainActivity : Activity() {
         root.addView(Button(this).apply {
             text = "Confirmer et programmer le téléchargement"
             setOnClickListener { confirmAndScheduleDownload() }
+        }, matchWidth())
+
+        root.addView(Button(this).apply {
+            text = "Vérifier une reprise locale"
+            setOnClickListener { inspectManualResume() }
         }, matchWidth())
 
         downloadStatusView = TextView(this).apply {
@@ -454,6 +461,148 @@ class MainActivity : Activity() {
         }
         refreshWorkButton.isEnabled = true
         refreshWorkStatus()
+    }
+
+
+    /**
+     * Inspects only the user-entered HTTPS URL. This method never schedules work by itself:
+     * a validated partial is offered in a second confirmation dialog before UIDT/WorkManager.
+     */
+    private fun inspectManualResume() {
+        val rawUrl = urlInput.text.toString().trim()
+        val uri = runCatching { URI(rawUrl) }.getOrNull()
+        val validUrl = uri != null &&
+            uri.scheme.equals("https", ignoreCase = true) &&
+            !uri.host.isNullOrBlank() &&
+            uri.userInfo == null &&
+            (uri.port == -1 || uri.port == 443) &&
+            uri.fragment == null
+        if (!validUrl) {
+            downloadStatusView.text = "Reprise refusée : indique une URL HTTPS valide."
+            return
+        }
+        val maxMib = sizeInput.text.toString().toLongOrNull()
+        if (maxMib == null || maxMib !in 1L..25L) {
+            downloadStatusView.text = "Taille invalide : choisis une limite entre 1 et 25 Mio."
+            return
+        }
+
+        val maximumBytes = maxMib * MIB
+        val pendingTransfer = PendingTransfer(rawUrl, maximumBytes, allowMeteredInput.isChecked)
+        downloadStatusView.text = "Vérification locale du fichier partiel, des travaux actifs et du budget…"
+        queryExecutor.execute {
+            val appContext = applicationContext
+            val key = OpenLinkDownloadScheduler.downloadKey(rawUrl)
+            val directory = File(appContext.filesDir, "openlink_downloads")
+            val target = File(directory, key + ".bin")
+            val stableUidtId = UidtScheduleConflictPolicy.stableJobId(rawUrl)
+
+            var transferStateKnown = true
+            val workInfos = try {
+                WorkManager.getInstance(appContext)
+                    .getWorkInfosForUniqueWork("openlink-download-" + key)
+                    .get(5, TimeUnit.SECONDS)
+            } catch (_: Exception) {
+                transferStateKnown = false
+                emptyList()
+            }
+
+            val uidtPending = if (Build.VERSION.SDK_INT >= 34) {
+                try {
+                    val scheduler = appContext.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
+                    scheduler.allPendingJobs.any { it.id == stableUidtId }
+                } catch (_: Exception) {
+                    transferStateKnown = false
+                    false
+                }
+            } else false
+            val uidtStatus = if (Build.VERSION.SDK_INT >= 34) {
+                runCatching { UidtDownloadScheduler.readStatus(appContext, stableUidtId) }.getOrNull()
+            } else null
+            val activeWork = workInfos.any {
+                it.state == WorkInfo.State.ENQUEUED ||
+                    it.state == WorkInfo.State.BLOCKED ||
+                    it.state == WorkInfo.State.RUNNING
+            }
+            val activeTransfer = uidtPending || activeWork
+
+            val resume = DownloadResumeStore.load(target, rawUrl, maximumBytes)
+            val budgetSnapshot = runCatching { DailyDownloadBudgetStore(appContext).snapshot() }.getOrNull()
+            val uidtReservation = budgetSnapshot?.reservations?.get("uidt-" + stableUidtId)
+            val remainingNetworkBytes = resume?.let {
+                (it.totalBytes - it.partialBytes).coerceAtLeast(1L)
+            } ?: maximumBytes
+            val reusableUidtReservation = uidtReservation != null &&
+                uidtReservation.amountBytes == maximumBytes &&
+                uidtReservation.remainingBytes >= remainingNetworkBytes
+            val budgetAvailable = budgetSnapshot != null &&
+                (reusableUidtReservation || budgetSnapshot.remainingBytes >= maximumBytes)
+
+            val connectivity = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val defaultNetwork = connectivity.activeNetwork
+            val capabilities = defaultNetwork?.let(connectivity::getNetworkCapabilities)
+            val validatedNetwork = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+
+            val destinationAvailable = if (resume == null || !directory.isDirectory) {
+                false
+            } else {
+                when (val attempt = DownloadDestinationLock.tryAcquire(target)) {
+                    is DownloadDestinationLockAttempt.Acquired -> {
+                        attempt.lease.close()
+                        true
+                    }
+                    DownloadDestinationLockAttempt.Busy -> false
+                    is DownloadDestinationLockAttempt.Failed -> false
+                }
+            }
+
+            val explicitCancellation = uidtStatus?.state == "annulé" ||
+                uidtStatus?.state == "annulation demandée" ||
+                workInfos.any { it.state == WorkInfo.State.CANCELLED }
+            val processExit = ApplicationExitInfoReader.read(appContext).firstOrNull()
+            val decision = DownloadRecoveryAdvisor.decide(
+                DownloadRecoveryInput(
+                    resumeState = resume,
+                    requestedUrl = rawUrl,
+                    maximumBytes = maximumBytes,
+                    transferStateKnown = transferStateKnown,
+                    transferAlreadyActive = activeTransfer,
+                    validatedNetworkAvailable = validatedNetwork,
+                    budgetAvailable = budgetAvailable,
+                    destinationAvailable = destinationAvailable,
+                    explicitlyCancelled = explicitCancellation,
+                    processExit = processExit,
+                    apiLevel = Build.VERSION.SDK_INT
+                )
+            )
+
+            runOnUiThread {
+                downloadStatusView.text = buildString {
+                    append(decision.message)
+                    decision.diagnosticContext?.let { append("\n\n"); append(it) }
+                    append("\n\nAucun transfert ne démarre sans confirmation explicite.")
+                }
+                if (decision.action == DownloadRecoveryAction.OFFER_MANUAL_RESUME &&
+                    decision.manualResumeRequiresConfirmation) {
+                    val title = if (decision.previousUserCancellation) {
+                        "Confirmer la reprise après arrêt volontaire"
+                    } else {
+                        "Reprise locale disponible"
+                    }
+                    AlertDialog.Builder(this)
+                        .setTitle(title)
+                        .setMessage(
+                            decision.message +
+                                "\n\nLe réseau, le proxy, les contraintes Android et le budget seront revérifiés au démarrage."
+                        )
+                        .setNegativeButton("Ne pas reprendre", null)
+                        .setPositiveButton("Reprendre manuellement") { _, _ ->
+                            scheduleConfirmedTransfer(pendingTransfer)
+                        }
+                        .show()
+                }
+            }
+        }
     }
 
     private fun refreshProcessExitHistory() {
