@@ -7,6 +7,10 @@ on:
     paths:
       - 'android/P2.2-H/**'
       - '.github/workflows/openlink-p2-2h-model-ci.yml'
+  pull_request:
+    paths:
+      - 'android/P2.2-H/**'
+      - '.github/workflows/openlink-p2-2h-model-ci.yml'
   workflow_dispatch:
 
 permissions:
