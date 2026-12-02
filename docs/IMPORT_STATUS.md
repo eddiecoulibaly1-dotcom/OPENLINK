@@ -615,3 +615,15 @@ Links:
 - No changes to `main`, production, release signing, secrets or PR merge state; no radio interception, private scanning, network switching or captive-portal bypass.
 
 See `android/P2.2-H/docs/UIDT_BATCH_38.md` for the final Batch 38 report.
+
+
+### Archive discovery — non-matching P2.2-H ZIP found (2026-12-02 UTC)
+
+- Library listing found `/OPENLINK_RF_Mobile_P2_2_H_UIDT_Policy.zip` (Library file ID `file_00000000c4f081f48ad4c7c76a8de141`, 181,884 compressed bytes). It is **not** the requested ProxySafe archive.
+- Materialized to `/mnt/data/openlink-import/OPENLINK_RF_Mobile_P2_2_H_UIDT_Policy.zip`.
+- Actual ZIP SHA-256: `d70cdae0f27d786a9ba58a9672afbc78f972529228e11dabcbbb0adbf22f3049`; ZIP integrity passed.
+- Archive contains **110 regular files** and **424,474 uncompressed bytes**, versus the required ProxySafe archive's **113 files**, **432,419 bytes**, and SHA-256 `87eafc420846308fadc11e1aa26c6a80f3ca60f13b1552948ecebcfc49de2f6a`. Name, count, size and digest all differ; no identity claim is made.
+- This candidate is an older snapshot: its `OkHttpPinnedDownloadHttpClient.kt` forces `Proxy.NO_PROXY`, and its `RESEARCH_P2_2D.md` documents disabling HTTP proxy use. The current GitHub branch instead contains `SystemProxyPolicy` and a guarded `ProxySelector` that refuses direct transport when the system proxy is missing, ambiguous or non-DIRECT. Importing the older transport over the current branch would regress this no-proxy-bypass safeguard; the candidate was **not imported**.
+- The candidate does contain a root Gradle project, but the current branch already has `android/P2.2-H/settings.gradle.kts`, `build.gradle.kts` and `gradle.properties`; it is not a missing-project fix.
+- Candidate-only validation: `scripts/run_all_model_tests.sh` exit 0 with **218 PASS lines**; `scripts/verify_source.py` PASS; `scripts/compile_worker_stubs.sh` PASS; `scripts/check_mainactivity_syntax.sh` PASS. No Android Gradle build was attempted from this candidate because Gradle/Android SDK are not installed in this container.
+- Exact 113-file ProxySafe archive remains outstanding. Keep the 110-file candidate as a comparison/reference only; do not overwrite the current guarded proxy policy.
