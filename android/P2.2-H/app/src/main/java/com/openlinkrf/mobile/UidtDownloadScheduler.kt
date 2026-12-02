@@ -5,6 +5,8 @@ import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Context
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.Build
 import android.os.PersistableBundle
 import java.security.MessageDigest
@@ -17,6 +19,7 @@ object UidtDownloadScheduler {
     const val EXTRA_URL = "openlink.uidt.url"
     const val EXTRA_MAXIMUM_BYTES = "openlink.uidt.maximum_bytes"
     const val EXTRA_ALLOW_METERED = "openlink.uidt.allow_metered"
+    const val EXTRA_JOB_ID = "openlink.uidt.job_id"
     private const val PREFS = "openlink_uidt_status"
     private const val PREFIX = "job."
     private const val BACKOFF_MILLIS = 15L * 60 * 1000
@@ -32,10 +35,16 @@ object UidtDownloadScheduler {
             putLong(EXTRA_MAXIMUM_BYTES, maximumBytes)
             putBoolean(EXTRA_ALLOW_METERED, allowMetered)
         }
-        val networkType = if (allowMetered) JobInfo.NETWORK_TYPE_NOT_ROAMING else JobInfo.NETWORK_TYPE_UNMETERED
+        val networkRequest = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING)
+            .apply {
+                if (!allowMetered) addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+            }
+            .build()
         val info = JobInfo.Builder(jobId, ComponentName(context, OpenLinkUidtDownloadJobService::class.java))
             .setUserInitiated(true)
-            .setRequiredNetworkType(networkType)
+            .setRequiredNetwork(networkRequest)
             .setRequiresBatteryNotLow(true)
             .setRequiresStorageNotLow(true)
             // The user-selected hard cap is a conservative upper-bound estimate, not measured payload size.
@@ -70,9 +79,14 @@ object UidtDownloadScheduler {
     }
 
     fun cancel(context: Context, jobId: Int) {
+        val bytes = readStatus(context, jobId)?.transferredBytes ?: 0L
+        writeStatus(context, jobId, "annulation demandée", bytes, "Arrêt demandé depuis la notification OPENLINK.", null)
         runCatching { (context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler).cancel(jobId) }
-        writeStatus(context, jobId, "annulé", readStatus(context, jobId)?.transferredBytes ?: 0L, "Annulation demandée depuis OPENLINK.", null)
+        writeStatus(context, jobId, "annulé", bytes, "Transfert arrêté par l'utilisateur; reprise manuelle possible si le serveur a fourni un ETag fort.", null)
+        runCatching { context.getSystemService(NotificationManager::class.java).cancel(notificationId(jobId)) }
     }
+
+    fun notificationId(jobId: Int): Int = 50_000 + (jobId % 10_000)
 
     fun isPending(context: Context, jobId: Int): Boolean =
         runCatching { (context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler).getPendingJob(jobId) != null }.getOrDefault(false)

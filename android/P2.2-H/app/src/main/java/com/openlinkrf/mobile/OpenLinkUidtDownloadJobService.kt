@@ -86,7 +86,13 @@ class OpenLinkUidtDownloadJobService : JobService() {
         active?.cancelled?.set(true)
         active?.future?.cancel(true)
         val reason = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) params.stopReason else -1
-        val bytes = UidtDownloadScheduler.readStatus(this, params.jobId)?.transferredBytes ?: 0L
+        val previous = UidtDownloadScheduler.readStatus(this, params.jobId)
+        val bytes = previous?.transferredBytes ?: 0L
+        if (previous?.state == "annulation demandée" || previous?.state == "annulé") {
+            UidtDownloadScheduler.writeStatus(this, params.jobId, "annulé", bytes,
+                "Arrêt demandé par l'utilisateur; état partiel sûr conservé pour une reprise manuelle.", reason)
+            return false
+        }
         UidtDownloadScheduler.writeStatus(this, params.jobId, "interrompu", bytes,
             "Arrêt système; état de reprise conservé si le serveur a fourni un ETag fort.", reason)
         // System stops can be retried. A Task Manager user stop may kill the process without this callback.
@@ -109,7 +115,13 @@ class OpenLinkUidtDownloadJobService : JobService() {
     private fun buildNotification(jobId: Int, message: String, ongoing: Boolean = true): Notification {
         val intent = Intent(this, MainActivity::class.java).apply { addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP) }
         val pendingIntent = PendingIntent.getActivity(this, jobId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Builder(this, CHANNEL_ID)
+        val stopIntent = Intent(this, OpenLinkUidtStopReceiver::class.java)
+            .putExtra(UidtDownloadScheduler.EXTRA_JOB_ID, jobId)
+        val stopPendingIntent = PendingIntent.getBroadcast(
+            this, jobId + 1_000_000, stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val builder = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setContentTitle("OPENLINK — transfert demandé")
             .setContentText(message)
@@ -118,10 +130,9 @@ class OpenLinkUidtDownloadJobService : JobService() {
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setOngoing(ongoing)
             .setOnlyAlertOnce(true)
-            .build()
+        if (ongoing) builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "Arrêter", stopPendingIntent)
+        return builder.build()
     }
-
-    private fun notificationId(jobId: Int): Int = 50_000 + (jobId % 10_000)
     private fun formatBytes(value: Long): String = when {
         value >= 1024L * 1024L -> String.format(java.util.Locale.ROOT, "%.1f Mio", value / (1024.0 * 1024.0))
         value >= 1024L -> String.format(java.util.Locale.ROOT, "%.1f Kio", value / 1024.0)

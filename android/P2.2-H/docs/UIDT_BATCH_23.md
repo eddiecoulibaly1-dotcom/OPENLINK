@@ -51,3 +51,11 @@ Implemented a real Android 14+ JobScheduler User-Initiated Data Transfer path fo
 - Completed/failed terminal UIDT notifications are detached as dismissible notifications rather than left marked ongoing.
 - MainActivity documentation now distinguishes WorkManager short work from eligible Android 14+ UIDT transfers.
 - App version: 0.5.0-alpha.3 (versionCode 7).
+
+
+## Follow-up — notification Stop action and stricter JobScheduler network request
+
+- The UIDT progress notification now includes an explicit Stop action. A private, non-exported BroadcastReceiver cancels only the corresponding OPENLINK job, records the user cancellation and dismisses its notification.
+- onStopJob distinguishes a user-requested cancellation from a system stop: user cancellation is not rescheduled; system stops remain retryable and retain a safe strong-ETag partial.
+- JobInfo now uses setRequiredNetwork(NetworkRequest) with NET_CAPABILITY_INTERNET and NET_CAPABILITY_NOT_ROAMING; NET_CAPABILITY_NOT_METERED is added unless the user explicitly allows metered data. The runner still requires VALIDATED and rechecks all transfer policies.
+- App version bumped to 0.5.0-alpha.4 (versionCode 8).
