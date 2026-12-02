@@ -2,9 +2,11 @@ package com.openlinkrf.mobile
 
 import java.io.File
 import java.nio.file.Files
+import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DownloadDestinationLockTest {
@@ -96,4 +98,36 @@ class DownloadDestinationLockTest {
             acquire(target).close()
         } finally { directory.deleteRecursively() }
     }
+
+    @Test
+    fun osLockFileIsRetainedAfterRelease() {
+        val directory = root()
+        try {
+            val target = File(directory, "persistent.bin")
+            val held = acquire(target)
+            val digest = MessageDigest.getInstance("SHA-256")
+                .digest(target.canonicalPath.toByteArray(Charsets.UTF_8))
+                .joinToString("") { byte -> "%02x".format(byte) }
+            val lockFile = File(File(directory, ".openlink-locks"), digest + ".lck")
+            assertTrue(lockFile.isFile)
+            held.close()
+            assertTrue(lockFile.isFile)
+            acquire(target).close()
+        } finally { directory.deleteRecursively() }
+    }
+
+    @Test
+    fun symlinkedLockDirectoryFailsClosed() {
+        val directory = root()
+        val outside = root()
+        try {
+            Files.createSymbolicLink(File(directory, ".openlink-locks").toPath(), outside.toPath())
+            val result = DownloadDestinationLock.tryAcquire(File(directory, "symlink-target.bin"))
+            assertTrue(result is DownloadDestinationLockAttempt.Failed)
+        } finally {
+            directory.deleteRecursively()
+            outside.deleteRecursively()
+        }
+    }
+
 }
