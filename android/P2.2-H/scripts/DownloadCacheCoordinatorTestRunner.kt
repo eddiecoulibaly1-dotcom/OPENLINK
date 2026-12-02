@@ -7,6 +7,7 @@ import java.util.concurrent.TimeUnit
 private var passed=0
 private fun test(name:String,block:(File)->Unit){val d=Files.createTempDirectory("openlink-cache-coordinator-case-").toFile();try{block(d);passed++;println("PASS: $name")}catch(e:Throwable){System.err.println("FAIL: "+name);throw e}finally{d.deleteRecursively()}}
 private fun file(d:File,n:String,b:Long,a:Long=1L):File{val f=File(d,n);RandomAccessFile(f,"rw").use{it.setLength(b)};f.setLastModified(a);return f}
+private fun partial(d:File,n:String,b:Long,a:Long=1L)=file(d,".$n.resume.part",b,a)
 private fun reserve(d:File,t:File,b:Long):DownloadCacheCoordinator.Lease=(DownloadCacheCoordinator.tryReserve(d,t,b) as? DownloadCacheReservationAttempt.Acquired)?.lease?:error("Cache reservation was not acquired")
 fun main(){
  test("concurrent reservations account for the shared 100 MiB quota"){d->val leases=(0 until 4).map{reserve(d,File(d,"slot$it.bin"),25L*1024*1024)};check(DownloadCacheCoordinator.tryReserve(d,File(d,"slot4.bin"),25L*1024*1024) is DownloadCacheReservationAttempt.Rejected);leases.first().close();reserve(d,File(d,"slot4.bin"),25L*1024*1024).close();leases.drop(1).forEach{it.close()}}
@@ -17,6 +18,7 @@ fun main(){
  test("target outside cache directory is rejected"){d->val outside=File(d.parentFile,"outside-openlink-"+System.nanoTime()+".bin");check(DownloadCacheCoordinator.tryReserve(d,outside,1024L) is DownloadCacheReservationAttempt.Rejected)}
  test("commit rejects bytes beyond the reserved maximum"){d->val lease=reserve(d,File(d,"cap.bin"),1024L);check(lease.commit(1025L) is DownloadCacheCommitResult.Rejected);lease.close()}
  test("same-target reservation remains exclusive across threads"){d->val t=File(d,"thread.bin");val held=reserve(d,t,1024L);val ex=Executors.newSingleThreadExecutor();try{val result=ex.submit<DownloadCacheReservationAttempt>{DownloadCacheCoordinator.tryReserve(d,t,1024L)}.get(2,TimeUnit.SECONDS);check(result===DownloadCacheReservationAttempt.Busy)}finally{held.close();ex.shutdownNow()}}
- test("external symlink is never selected for cache eviction"){d->val outside=file(d.parentFile,"outside-cache-"+System.nanoTime()+".bin",1L);try{val link=File(d,"external-link.bin");Files.createSymbolicLink(link.toPath(),outside.toPath());val ordinary=(0 until 10).map{file(d,"ordinary$it.bin",1L,it.toLong()+1L)};val plan=DownloadCacheQuota.plan(ordinary+link,File(d,"new.bin"),1L);check(plan.allowed&&link !in plan.evictFiles)}finally{outside.delete()}}
- println("DownloadCacheCoordinatorTestRunner: $passed/9 PASS")
+ test("external symlink is never selected for cache eviction"){d->val outside=file(d.parentFile,"outside-cache-"+System.nanoTime(),1L);try{val link=File(d,"external-link.bin");Files.createSymbolicLink(link.toPath(),outside.toPath());val ordinary=(0 until 10).map{file(d,"ordinary$it.bin",1L,it.toLong()+1L)};val plan=DownloadCacheQuota.plan(ordinary+link,File(d,"new.bin"),1L);check(plan.allowed&&link !in plan.evictFiles)}finally{outside.delete()}}
+ test("orphan partial payloads count against shared reservations"){d->(0 until 4).forEach{partial(d,"orphan$it.bin",25L*1024*1024,it.toLong())};check(DownloadCacheCoordinator.tryReserve(d,File(d,"new.bin"),1L) is DownloadCacheReservationAttempt.Rejected)}
+ println("DownloadCacheCoordinatorTestRunner: $passed/10 PASS")
 }
