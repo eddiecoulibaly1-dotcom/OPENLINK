@@ -599,3 +599,19 @@ Links:
 - Final model CI: https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46854403400
 - Artifact: https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46854403321/artifacts/15591051155
 - Batch report: https://github.com/eddiecoulibaly1-dotcom/OPENLINK/blob/import/full-p2-2-h/android/P2.2-H/docs/UIDT_BATCH_37.md
+
+
+### Batch 38 — durable aggregate cache reservations (2026-12-02 UTC)
+
+- Staged on `work/batch38-cache-ledger` from the current `import/full-p2-2-h` head; this work branch will be fast-forwarded only after read-back and local checks.
+- Added `android/P2.2-H/app/src/main/java/com/openlinkrf/mobile/DownloadCacheReservationLedger.kt`: global OS-backed ledger lock plus one stable per-target OS lock held for the complete lease. The persistent record is flushed and atomically replaced before the reservation is returned.
+- `DownloadCacheCoordinator` now computes the aggregate 100 MiB / 10-file cache quota and disk preflight from live records across processes. Process death releases the per-target lock; the next ledger transaction safely prunes the stale record without a TTL.
+- Commit and release remove the persisted reservation under the global lock before releasing the per-target lock. Corrupt, unknown-version, symlinked or unsafe canonical paths fail closed.
+- The model runner now includes two real child-JVM cases: same-target exclusion/reacquisition after forced process death, and shared 100 MiB quota enforcement across one child plus three parent-process leases.
+- Local Kotlin/JVM 1.9.0 suite against the authored implementation: **21/21 PASS**. GitHub Android/JUnit and model CI are pending until the batch is fast-forwarded to the configured CI branch.
+- Version declared: `0.5.0-alpha.16`, versionCode 20, minSdk 29, compileSdk 35, Java 17.
+- Remaining limitations: stable lock files are retained (no GC yet); `StatFs` is a preflight, not a block reservation; cache ledger reconciliation happens on the next transaction after process death; no physical device/ADB is available.
+- Original ProxySafe ZIP (113 paths; SHA-256 `87eafc420846308fadc11e1aa26c6a80f3ca60f13b1552948ecebcfc49de2f6a`) remains unavailable; full source path/hash reconciliation is still unproven.
+- No changes to `main`, production, release signing, secrets or PR merge state; no radio interception, private scanning, network switching or captive-portal bypass.
+
+See `android/P2.2-H/docs/UIDT_BATCH_38.md` after the batch fast-forward.
