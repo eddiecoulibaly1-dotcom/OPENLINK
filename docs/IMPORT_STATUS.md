@@ -512,3 +512,21 @@ Official Android references checked this cycle:
 - The original ProxySafe 113-file archive and expected SHA-256 remain unavailable for exact path/hash reconciliation. No physical Android device/ADB is available. main remains unchanged; open draft PRs remain unmerged.
 
 See android/P2.2-H/docs/UIDT_BATCH_35.md.
+
+
+### Run 49 / Run 66 — Batch 35 final CI and APK verification (2026-12-02 UTC)
+
+- Final branch head used by both workflows: `02d2bf17556c86392eb6711194cb6f5b01630c28`.
+- Android build Run `46832010113`: **SUCCESS**. JDK17, SDK35, Build Tools35, Gradle8.9, source/safety verifier, `testDebugUnitTest`, `assembleDebug`, SHA-256 and artifact upload all passed. Gradle log: `BUILD SUCCESSFUL in 1m 23s`.
+- Model/adapters Run `46832010050`: **SUCCESS**. Combined model/policy suite, persistent stores, pinned HTTP adapter and Worker/transport stub compilation all passed. Log contains **310 PASS lines, 0 FAIL lines**; `DownloadCacheCoordinatorTestRunner` is **19/19 PASS**.
+- Artifact ID `15580622975`, name `OPENLINK-P2.2-H-debug-apk`, ZIP size 3,281,438 bytes, ZIP SHA-256 `503da52b8eb7cc7d72225fbf4de018033066b8515d6b90f6815029da5fa846fb`.
+- Downloaded the artifact and extracted the APK independently. APK size **9,275,060 bytes**; embedded and independently calculated SHA-256 both equal `5858f6d70ab95965c814ff7a03d83323cf771c58c8499fe7f5cef2a563592f35`. Outer ZIP integrity and inner APK ZIP integrity passed.
+- This artifact is `0.5.0-alpha.13`, versionCode 17. It includes the Batch35 disk-space preflight and is the first verified APK for this batch.
+- No ADB or physical device is available: no phone installation or Android 14/16 runtime/storage-pressure acceptance is claimed.
+- Original ProxySafe archive (113 regular files, expected SHA-256 `87eafc420846308fadc11e1aa26c6a80f3ca60f13b1552948ecebcfc49de2f6a`) was searched in the Library and was not found. Full path/hash reconciliation remains incomplete; repository blob counts are not proof of import.
+- Current recursive tree: 214 entries, 159 blobs, 115 blobs under `android/P2.2-H/`, not truncated. Current compare: 250 commits ahead and 2 behind `main`. `main` remains `f20f7f3a2fbcee7e21fd0b302c34547e372a8669`. PRs #2, #4 and #5 remain open/draft/unmerged. No production, signing, secrets or release changes.
+
+Run links:
+- Android: https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46832010113
+- Models/adapters: https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46832010050
+- Artifact: https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46832010113/artifacts/15580622975
