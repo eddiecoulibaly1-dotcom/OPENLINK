@@ -530,3 +530,18 @@ Run links:
 - Android: https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46832010113
 - Models/adapters: https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46832010050
 - Artifact: https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46832010113/artifacts/15580622975
+
+
+### Batch 36 — OS-backed cross-process destination lock (2026-12-02 UTC)
+
+- Extended DownloadDestinationLock from process-only exclusion to an in-process reentrant lock plus a Java NIO exclusive FileLock held for the entire destination lease.
+- Lock files are SHA-256-named in app-private .openlink-locks; stable lock files are retained to avoid inode split races. Kernel releases the lock on abrupt process death.
+- Rejects symlinked destination/lock directories and lock files; opens with NOFOLLOW_LINKS.
+- Standalone Kotlin/JVM runner: **10/10 PASS**, including a real child-JVM test proving cross-process contention and reacquisition after forcible child termination.
+- JUnit tests extended with lock-file retention and symlink fail-closed cases. Android build/JUnit CI for alpha.14 is pending.
+- Version declared: 0.5.0-alpha.14, versionCode 18.
+- Scope limitation: destination exclusion is cross-process; aggregate cache quota and daily-budget reservations remain process-local. Current Worker/UIDT components use the default app process. Lock-file garbage collection is not yet implemented.
+- No physical Android device/ADB; no Android 14/16 runtime acceptance claimed. Original ProxySafe 113-file archive remains unavailable for exact path/hash reconciliation.
+- Main remains unchanged; no PR merge, production, signing, secrets, or release changes.
+
+See android/P2.2-H/docs/UIDT_BATCH_36.md.
