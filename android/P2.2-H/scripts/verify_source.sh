@@ -192,4 +192,8 @@ grep -Fq 'stale reservation is pruned after process death' scripts/DownloadCache
 
 grep -Fq 'File(applicationContext.filesDir, "openlink_cache_reservations")' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
 grep -Fq 'File(appContext.filesDir, "openlink_cache_reservations")' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt
+grep -Fq 'corrupt persisted cache ledger fails closed' scripts/DownloadCacheCoordinatorTestRunner.kt
+grep -Fq 'symbolic cache ledger directory fails closed' scripts/DownloadCacheCoordinatorTestRunner.kt
+grep -Fq 'persistent cache ledger can live outside the evictable payload directory' scripts/DownloadCacheCoordinatorTestRunner.kt
+grep -Fq 'DownloadCacheCoordinatorTestRunner: $passed/24 PASS' scripts/DownloadCacheCoordinatorTestRunner.kt
 echo "OPENLINK P2.2-H source integration checks: PASS"
