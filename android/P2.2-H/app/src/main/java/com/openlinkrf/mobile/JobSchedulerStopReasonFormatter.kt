@@ -2,8 +2,8 @@ package com.openlinkrf.mobile
 
 /**
  * Human-readable labels for JobParameters.getStopReason(). Keep this separate from
- * WorkInfo.stopReason: WorkManager has its own constants, and newer Android releases
- * can assign JobScheduler-only meanings to numeric values used by WorkManager.
+ * WorkInfo.stopReason: WorkManager adds negative sentinel values, while JobScheduler
+ * reason codes are Android API-specific and include API-36 code 16.
  */
 internal object JobSchedulerStopReasonFormatter {
     private const val API_S = 31
