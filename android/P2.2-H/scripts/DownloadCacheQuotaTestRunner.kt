@@ -59,8 +59,9 @@ fun main() {
     test("partial for the requested destination shares one logical cache slot") { d ->
         val others = (0 until 9).map { file(d, "old$it.bin", 10L, it.toLong()) }
         val target = File(d, "resume.bin")
+        val existing = file(d, target.name, 10L, 90L)
         val part = partial(d, target.name, 20L, 100L)
-        val plan = DownloadCacheQuota.plan(others + part, target, 25L)
+        val plan = DownloadCacheQuota.plan(others + existing + part, target, 25L)
         check(plan.allowed && plan.projectedCount == 10 && plan.evictFiles.isEmpty())
     }
     test("completed file with a partial sibling is protected from eviction") { d ->
