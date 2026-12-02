@@ -14,6 +14,7 @@ required=(
   "app/src/main/java/com/openlinkrf/mobile/CidrRange.kt"
   "app/src/test/java/com/openlinkrf/mobile/CidrRangeTest.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadEngine.kt"
+  "app/src/main/java/com/openlinkrf/mobile/DestinationLockRegistry.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadDestinationLock.kt"
   "app/src/main/java/com/openlinkrf/mobile/DailyDownloadBudgetLedger.kt"
   "app/src/test/java/com/openlinkrf/mobile/DailyDownloadBudgetLedgerTest.kt"
@@ -28,6 +29,7 @@ required=(
   "scripts/DownloadCacheCoordinatorTestRunner.kt"
   "app/src/test/java/com/openlinkrf/mobile/DownloadDestinationLockTest.kt"
   "scripts/DownloadDestinationLockTestRunner.kt"
+  "scripts/DownloadDestinationLockGcTestRunner.kt"
   "app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt"
   "app/src/main/java/com/openlinkrf/mobile/OkHttpPinnedDownloadHttpClient.kt"
   "app/src/main/java/com/openlinkrf/mobile/UidtDownloadScheduler.kt"
@@ -132,6 +134,10 @@ grep -Fq 'proxyConfigured = network?.let' app/src/main/java/com/openlinkrf/mobil
 grep -Fq 'android-stubs/android/net/ConnectivityManager.kt' scripts/run_okhttp_pinned_client_tests.sh
 grep -Fq 'fun socketFactory(factory: SocketFactory)' scripts/test-stubs/okhttp3/Http.kt
 for script in scripts/compile_worker_stubs.sh scripts/run_okhttp_pinned_client_tests.sh scripts/run_download_engine_tests.sh; do
+  grep -Fq 'DestinationLockRegistry.kt' "$script" || {
+    echo "::error::$script must compile the destination-lock registry gate."
+    exit 1
+  }
   grep -Fq 'DownloadDestinationLock.kt' "$script" || {
     echo "::error::$script must compile the shared destination lock with DownloadEngine."
     exit 1
@@ -167,6 +173,18 @@ grep -Fq "a different process cannot lock the same destination" scripts/Download
   echo "::error::Cross-process lock regression case missing."
   exit 1
 }
+
+registry_source="app/src/main/java/com/openlinkrf/mobile/DestinationLockRegistry.kt"
+grep -Fq 'DestinationLockRegistry.withGate(parent)' app/src/main/java/com/openlinkrf/mobile/DownloadDestinationLock.kt
+grep -Fq 'cleanupOrphanedLockFiles' "$registry_source"
+grep -Fq 'REGISTRY_LOCK_FILE = ".registry.lck"' "$registry_source"
+grep -Fq 'Files.deleteIfExists(path)' "$registry_source"
+grep -Fq 'maxEntries in 1..256' "$registry_source"
+grep -Fq 'maxDeletes in 1..64' "$registry_source"
+grep -Fq 'DownloadDestinationLock.cleanupOrphanedLockFiles(directory, maxEntries = 32, maxDeletes = 16)' app/src/main/java/com/openlinkrf/mobile/DownloadCacheCoordinator.kt
+grep -Fq 'cleanup preserves a child-process lock and reclaims it after process death' scripts/DownloadDestinationLockGcTestRunner.kt
+grep -Fq 'DownloadDestinationLockGcTestRunner: $passed/6 PASS' scripts/DownloadDestinationLockGcTestRunner.kt
+grep -Fq 'DownloadDestinationLockGcTestRunner' scripts/run_all_model_tests.sh
 
 
 daily_budget_store="app/src/main/java/com/openlinkrf/mobile/DailyDownloadBudgetStore.kt"

@@ -47,6 +47,16 @@ object DownloadCacheCoordinator {
         if (target.extension != "bin" || File(targetPath).parentFile?.let(::canonicalPath) != directoryPath) {
             return DownloadCacheReservationAttempt.Rejected("Destination hors du dossier cache autorisé.")
         }
+        // Bounded lock-file maintenance shares the same registry gate as new acquisitions.
+        // Gate contention skips this maintenance pass; active destination locks are never deleted.
+        try {
+            DownloadDestinationLock.cleanupOrphanedLockFiles(directory, maxEntries = 32, maxDeletes = 16)
+        } catch (error: Exception) {
+            return DownloadCacheReservationAttempt.Rejected(
+                "Nettoyage des verrous cache refusé : " +
+                    (error.message ?: error.javaClass.simpleName).take(120).replace('\n', ' ')
+            )
+        }
         val key = "$directoryPath\u0000$targetPath"
         val initialFiles = directory.listFiles()?.toList()
             ?: return DownloadCacheReservationAttempt.Rejected("Impossible de lire le contenu du cache.")

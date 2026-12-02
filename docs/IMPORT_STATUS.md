@@ -654,3 +654,17 @@ See `android/P2.2-H/docs/UIDT_BATCH_38.md` for the final Batch 38 report.
 - Prochain lot : nettoyage borné et sûr des fichiers de verrouillage orphelins sous le verrou global, puis observabilité des stop reasons et validation sur appareil. Ne jamais supprimer un fichier de verrou actif ni contourner les contraintes UIDT.
 
 Voir aussi [rapport Batch 39](UIDT_BATCH_39.md).
+
+
+### Batch 40 — nettoyage borné des verrous de destination (2026-12-02 UTC)
+
+- Nouveau DestinationLockRegistry.kt : un fichier permanent .openlink-locks/.registry.lck sérialise les ouvertures/acquisitions de verrous SHA-256 avec le nettoyage. Le verrou global n'est détenu que pendant l'ouverture/acquisition, pas pendant le téléchargement.
+- DownloadDestinationLock.tryAcquire passe désormais par ce verrou de registre. Le ramasse-miettes supprime un fichier .lck uniquement après acquisition exclusive de son verrou sous le même verrou global ; les verrous actifs, liens symboliques, fichiers non réguliers et noms inconnus sont conservés. Le fichier .registry.lck est permanent.
+- Nettoyage borné à 32 entrées et 16 suppressions par appel, déclenché dans DownloadCacheCoordinator.tryReserve. Une contention reporte la maintenance ; une erreur d'intégrité de chemin refuse la réservation.
+- Scripts de compilation Worker, HTTP épinglé, moteur de téléchargement et suite modèles alignés sur le nouveau fichier. run_download_engine_tests.sh a été corrigé en une seule invocation kotlinc cohérente.
+- Tests locaux Kotlin/JVM : DownloadDestinationLockGcTestRunner 6/6 PASS, y compris contention interprocessus du verrou global, protection d'un verrou actif, mort forcée d'un processus, récupération et nettoyage borné. Ces tests locaux ne constituent pas un build Android.
+- Version demandée au build : 0.5.0-alpha.17, versionCode 21. CI Android/Modèle et artefact à confirmer après ce commit ; aucun APK alpha.17 n'est revendiqué à ce stade.
+- Limites : le verrou .registry.lck reste permanent ; le nettoyage n'est pas périodique et ne touche pas les verrous internes du ledger de réservations cache. Pas d'ADB/appareil. L'archive ProxySafe 113 fichiers (SHA-256 87eafc420846308fadc11e1aa26c6a80f3ca60f13b1552948ecebcfc49de2f6a) reste non réconciliée ; le candidat 110 fichiers avec Proxy.NO_PROXY reste exclu.
+- Aucun changement de main, production, secrets, signature, release ou fusion de PR.
+
+Voir docs/UIDT_BATCH_40.md.

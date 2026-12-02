@@ -5,6 +5,8 @@ import java.nio.file.Files
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,6 +17,13 @@ class DownloadDestinationLockTest {
     private fun acquire(file: File): DownloadDestinationLock.Lease =
         (DownloadDestinationLock.tryAcquire(file) as? DownloadDestinationLockAttempt.Acquired)?.lease
             ?: error("Expected destination lock acquisition")
+
+    private fun lockFile(root: File, target: File): File {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(target.canonicalPath.toByteArray(Charsets.UTF_8))
+            .joinToString("") { byte -> "%02x".format(byte) }
+        return File(File(root, ".openlink-locks"), "$digest.lck")
+    }
 
     @Test
     fun sameCanonicalPathIsExclusiveAcrossThreads() {
@@ -124,10 +133,60 @@ class DownloadDestinationLockTest {
             Files.createSymbolicLink(File(directory, ".openlink-locks").toPath(), outside.toPath())
             val result = DownloadDestinationLock.tryAcquire(File(directory, "symlink-target.bin"))
             assertTrue(result is DownloadDestinationLockAttempt.Failed)
+            assertTrue(runCatching {
+                DownloadDestinationLock.cleanupOrphanedLockFiles(directory, 4, 4)
+            }.isFailure)
         } finally {
             directory.deleteRecursively()
             outside.deleteRecursively()
         }
     }
+
+    @Test
+    fun orphanLockCleanupDeletesOnlyUnlockedFiles() {
+        val directory = root()
+        val stale = File(directory, "stale.bin")
+        val active = File(directory, "active.bin")
+        acquire(stale).close()
+        val activeLease = acquire(active)
+        try {
+            val report = DownloadDestinationLock.cleanupOrphanedLockFiles(directory, 32, 16)
+            assertEquals(1, report.deleted)
+            assertEquals(1, report.active)
+            assertEquals(0, report.failed)
+            assertFalse(lockFile(directory, stale).exists())
+            assertTrue(lockFile(directory, active).isFile)
+            assertTrue(File(File(directory, ".openlink-locks"), ".registry.lck").isFile)
+        } finally {
+            activeLease.close()
+        }
+        val after = DownloadDestinationLock.cleanupOrphanedLockFiles(directory, 32, 16)
+        assertEquals(1, after.deleted)
+        assertFalse(lockFile(directory, active).exists())
+        directory.deleteRecursively()
+    }
+
+    @Test
+    fun orphanLockCleanupIsBoundedAndCanContinue() {
+        val root = root()
+        val directory = File(root, "bounded").apply { mkdir() }
+        val targets = (1..5).map { File(directory, "batch-$it.bin") }
+        targets.forEach { acquire(it).close() }
+        val first = DownloadDestinationLock.cleanupOrphanedLockFiles(directory, 3, 2)
+        assertEquals(2, first.deleted)
+        assertTrue(first.limitReached)
+        var deleted = first.deleted
+        var passes = 0
+        var pending = true
+        while (passes++ < 5 && pending) {
+            val next = DownloadDestinationLock.cleanupOrphanedLockFiles(directory, 3, 2)
+            deleted += next.deleted
+            pending = next.limitReached
+        }
+        assertEquals(5, deleted)
+        assertTrue(targets.none { lockFile(directory, it).exists() })
+        root.deleteRecursively()
+    }
+
 
 }

@@ -24,9 +24,8 @@ internal sealed class DestinationFileLockAttempt {
 }
 
 /**
- * OS-backed exclusive lock. The small lock file is deliberately retained after release:
- * deleting a lock file while another process may have it open can split ownership across
- * different inodes. The kernel releases FileLock automatically when the owning process dies.
+ * OS-backed exclusive lock. Hashed lock files are retained until the registry-gated cleaner
+ * proves that no lease owns them. The kernel releases FileLock automatically when a process dies.
  */
 internal class PersistentDestinationFileLock private constructor(
     private val channel: FileChannel,
@@ -146,10 +145,21 @@ object DownloadDestinationLock {
                 current.references += 1
                 current
             } else {
-                val processLock = when (val result = PersistentDestinationFileLock.tryAcquire(File(key))) {
-                    is DestinationFileLockAttempt.Acquired -> result.lease
+                val parent = File(key).parentFile
+                    ?: return DownloadDestinationLockAttempt.Failed("Destination sans dossier parent.")
+                val gatedResult = try {
+                    DestinationLockRegistry.withGate(parent) {
+                        PersistentDestinationFileLock.tryAcquire(File(key))
+                    }
+                } catch (error: Exception) {
+                    return DownloadDestinationLockAttempt.Failed(
+                        "Registre de verrous indisponible : " + safeMessage(error)
+                    )
+                } ?: return DownloadDestinationLockAttempt.Busy
+                val processLock = when (gatedResult) {
+                    is DestinationFileLockAttempt.Acquired -> gatedResult.lease
                     DestinationFileLockAttempt.Busy -> return DownloadDestinationLockAttempt.Busy
-                    is DestinationFileLockAttempt.Failed -> return DownloadDestinationLockAttempt.Failed(result.reason)
+                    is DestinationFileLockAttempt.Failed -> return DownloadDestinationLockAttempt.Failed(gatedResult.reason)
                 }
                 Entry(ReentrantLock(), processLock, 1).also { entries[key] = it }
             }
@@ -161,6 +171,13 @@ object DownloadDestinationLock {
         }
         return DownloadDestinationLockAttempt.Acquired(Lease(key, entry))
     }
+
+    internal fun cleanupOrphanedLockFiles(
+        directory: File,
+        maxEntries: Int = 64,
+        maxDeletes: Int = 16
+    ): DestinationLockCleanupReport =
+        DestinationLockRegistry.cleanupOrphanedLockFiles(directory, maxEntries, maxDeletes)
 
     class Lease internal constructor(
         private val key: String,
