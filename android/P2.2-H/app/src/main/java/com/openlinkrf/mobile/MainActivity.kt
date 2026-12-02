@@ -398,15 +398,24 @@ class MainActivity : Activity() {
         }
         val scheduled = UidtDownloadScheduler.schedule(this, pending.url, pending.maximumBytes, pending.allowMetered)
         if (!scheduled.success || scheduled.jobId == null) {
-            enqueueWorkManager(pending, scheduled.message)
+            if (scheduled.fallbackAllowed) {
+                enqueueWorkManager(pending, scheduled.message)
+            } else {
+                downloadStatusView.text = scheduled.message
+            }
             return
         }
         currentWorkId = null
         currentUidtJobId = scheduled.jobId
+        if (scheduled.alreadyActive) {
+            downloadStatusView.text = scheduled.message
+            refreshWorkButton.isEnabled = true
+            return
+        }
         downloadStatusView.text =
             "Transfert long programmé via JobScheduler UIDT (Android 14+). " +
             "Le plafond utilisateur de ${pending.maximumBytes} octets est transmis à Android comme estimation haute du trafic, pas comme mesure. " +
-            "L'exécution attend les contraintes système et la validation réseau OPENLINK."
+            "L'exécution attend les contraintes système et la validation réseau OPENLINK.\n${scheduled.message}"
         refreshWorkButton.isEnabled = true
         refreshWorkStatus()
     }
