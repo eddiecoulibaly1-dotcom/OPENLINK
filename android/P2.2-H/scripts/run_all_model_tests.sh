@@ -39,6 +39,7 @@ sources=(
   "app/src/main/java/com/openlinkrf/mobile/DownloadDestinationLock.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadResumeProtocol.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadCacheQuota.kt"
+  "app/src/main/java/com/openlinkrf/mobile/DownloadCacheReservationLedger.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadCacheCoordinator.kt"
   "app/src/main/java/com/openlinkrf/mobile/DailyDownloadBudgetModel.kt"
   "app/src/main/java/com/openlinkrf/mobile/TransferSchedulerPolicy.kt"
