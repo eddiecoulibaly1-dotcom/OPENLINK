@@ -50,6 +50,7 @@ sources=(
   "app/src/main/java/com/openlinkrf/mobile/DownloadedFileManager.kt"
   "app/src/main/java/com/openlinkrf/mobile/ProcessExitDiagnostics.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadRecoveryAdvisor.kt"
+  "app/src/main/java/com/openlinkrf/mobile/JobSchedulerStopReasonFormatter.kt"
 )
 runners=(
   "NetworkScoreTestRunner"
