@@ -13,19 +13,30 @@ on:
   workflow_dispatch:
 
 jobs:
-  source-import-check:
+  android-scaffold-check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Require full Android source import
+      - name: Require the P2.2-H Android integration scaffold
         run: |
-          if [ ! -f android/P2.2-H/settings.gradle.kts ]; then
-            echo "::error::Full OPENLINK source import missing. Extract the prototype under android/P2.2-H/ and push it."
-            exit 1
-          fi
+          PROJECT="android/P2.2-H"
+          required=(
+            "$PROJECT/settings.gradle.kts"
+            "$PROJECT/app/build.gradle.kts"
+            "$PROJECT/app/src/main/AndroidManifest.xml"
+            "$PROJECT/app/src/main/java/com/openlinkrf/mobile/MainActivity.kt"
+            "$PROJECT/app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt"
+          )
+          for path in "${required[@]}"; do
+            if [ ! -f "$path" ]; then
+              echo "::error::Android integration scaffold missing: $path"
+              exit 1
+            fi
+          done
+          echo "Android integration scaffold present. Completeness of the original 113-file archive is tracked separately in docs/IMPORT_STATUS.md."
 
   build-debug:
-    needs: source-import-check
+    needs: android-scaffold-check
     runs-on: ubuntu-latest
     defaults:
       run:
