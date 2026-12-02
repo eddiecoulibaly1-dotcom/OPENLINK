@@ -340,3 +340,16 @@ See [Run 37 report](ANDROID_NETWORK_CALLBACK_RUN37.md). Main remains unchanged. 
 - Batch 23 adds actual JobScheduler UIDT scheduling and JobService execution for long, user-confirmed transfers on Android 14+, with WorkManager fallback. See android/P2.2-H/docs/UIDT_BATCH_23.md.
 - The user's hard size cap is passed to JobScheduler as a conservative upper-bound estimate; it is not represented as a measured server Content-Length.
 - Physical Android/ADB validation remains unavailable. Full ProxySafe archive import remains incomplete; no full-import claim is made.
+
+
+## Run 12 — UIDT alpha hardening verified (2026-12-02 UTC)
+
+- Import branch head at code validation: a1bc529fba7a23c10ab3529b7d682beaf296dc55.
+- Recursive Git tree census: 137 blobs total, 93 under android/P2.2-H/. This count is not an archive import count. The 113-file ProxySafe ZIP was not present in the current workspace; full archive import remains incomplete and unverified.
+- Follow-up hardening persists the latest UIDT Job ID across cold app relaunches, clears that pointer when a new WorkManager transfer becomes current, and detaches completed notifications as dismissible rather than ongoing. App version is 0.5.0-alpha.3 (versionCode 7).
+- P2.2-H Android Run 12 (46796314021) succeeded on a1bc529fba7a23c10ab3529b7d682beaf296dc55: JDK17, Android SDK35, Build Tools35.0.0, Gradle8.9, source safety checks, testDebugUnitTest, assembleDebug, SHA-256 and artifact upload.
+- Model/adapters Run 29 (46796314041) also succeeded, including combined models, persistent stores, pinned HTTP adapter and WorkManager/transport stub compilation.
+- Run 12 artifact 15564477674; ZIP digest 0b07378272e616350ceb7c6d80debe6035fecacbafb589acb25d3efe6ffa82c2. Downloaded APK: 9,205,256 bytes; SHA-256 aac695cf6f1a76ada025188875014cc035dd7c844eb6d40d42451fd1d4231210. Embedded checksum matched; APK ZIP integrity passed.
+- Local verified delivery files: /mnt/data/OPENLINK_RF_Mobile_P2.2-H_0.5.0-alpha.3_Run12.apk and .sha256.
+- No phone/ADB access. UIDT behavior, Task Manager stop/retry, notification permission and real network conditions still require physical Android 14+/16 validation.
+- main remains unchanged; PR #5 remains draft/open/unmerged; no production, release, signing or secret changes.
