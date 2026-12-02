@@ -324,3 +324,8 @@ Next: import remaining archive files in verified small batches; review backup ex
 - The diagnostic MVP workflow Run `46782353147` failed only because Maven Central returned HTTP 429 for multiple dependency POMs during Gradle resolution. The failed job was re-run as attempt 2; it was queued when recorded. This is treated as transient repository rate limiting, not as a source regression.
 - Node 20 action warnings are gone after the action migration. The SDK setup still emits the non-blocking warning that `sdkmanager` is deprecated in favor of Android CLI. Official Android documentation now recommends `android sdk install`; migrate this separately after validating the CLI availability in the CI image.
 - Current verified P2.2-H APK remains a debug alpha built from the partial imported tree plus generated integration scaffold. No phone/ADB or live-network test is claimed.
+
+
+## Run 37 — NetworkCallback race correction and demo build-target repair (2026-12-02 01:50 UTC)
+
+See [Run 37 report](ANDROID_NETWORK_CALLBACK_RUN37.md). Main remains unchanged. The P2.2-H Run36 APK was downloaded and reverified; it predates the new callback fix. Added a pure callback-state reducer and five JUnit tests; local Kotlin harness 5/5 PASS. Fixed the separate standalone demo's Java 1.8/Kotlin 17 target mismatch at commit `82ddfe6a366633b989f5246759fb1dc86f5ba7b1`; follow-up push CI remains unverified. The ProxySafe 113-file ZIP was not found in the workspace or Library search, so no full-import claim is made.
