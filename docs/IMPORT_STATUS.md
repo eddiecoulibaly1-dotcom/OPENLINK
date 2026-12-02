@@ -627,3 +627,11 @@ See `android/P2.2-H/docs/UIDT_BATCH_38.md` for the final Batch 38 report.
 - The candidate does contain a root Gradle project, but the current branch already has `android/P2.2-H/settings.gradle.kts`, `build.gradle.kts` and `gradle.properties`; it is not a missing-project fix.
 - Candidate-only validation: `scripts/run_all_model_tests.sh` exit 0 with **218 PASS lines**; `scripts/verify_source.py` PASS; `scripts/compile_worker_stubs.sh` PASS; `scripts/check_mainactivity_syntax.sh` PASS. No Android Gradle build was attempted from this candidate because Gradle/Android SDK are not installed in this container.
 - Exact 113-file ProxySafe archive remains outstanding. Keep the 110-file candidate as a comparison/reference only; do not overwrite the current guarded proxy policy.
+
+
+### Artifact recheck — alpha.15 remains the latest verified APK (2026-12-02 11:25 UTC)
+
+- GitHub artifact `15591051155` remains unexpired; expiry `2026-12-16T09:48:33Z`; artifact ZIP digest `c039432a8d7dbe9456f38acc638544a58eb64e550b43db751a32199ce6519992`.
+- Artifact workflow Run 58 `46854403321` was built from code head `d06574d053b43fcc1b942d6801d59a241f49ffc0` (alpha.15), not the later Batch 38/alpha.16 source.
+- Local APK `/mnt/data/OPENLINK_RF_Mobile_0.5.0-alpha.15_Run58.apk`: 9,303,576 bytes; SHA-256 `3605eda2a20667711e5e7fbdce2e5be65f39c0c6b805c2c18461d6b72e1cdef7`; checksum sidecar matched and `unzip -t` reported no errors.
+- Batch 38 combined commit status still returns no contexts and no push-run records via the available connector. No alpha.16 APK or new CI success is claimed.
