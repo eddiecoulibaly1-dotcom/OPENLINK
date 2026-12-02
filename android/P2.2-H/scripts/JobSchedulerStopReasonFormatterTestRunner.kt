@@ -33,6 +33,7 @@ fun main() {
     expect(JobSchedulerStopReasonFormatter.label(30, 13).contains("indisponible"), "stop reasons are unavailable before API 31")
     expect(JobSchedulerStopReasonFormatter.label(36, 987654) == "Motif JobScheduler non reconnu (code 987654)", "unknown codes must remain visible")
     expect(JobSchedulerStopReasonFormatter.label(36, -1).contains("code -1"), "negative sentinel must remain explicit")
+    expect(JobSchedulerStopReasonFormatter.label(36, -128).contains("non reconnu"), "WorkManager-only foreground timeout sentinel must not be accepted as JobScheduler reason")
 
     println("JobSchedulerStopReasonFormatterTestRunner: $passed/$passed PASS")
 }
