@@ -574,3 +574,28 @@ Links:
 - Latest artifact ID 15583909522, ZIP size 3,283,841 bytes, ZIP SHA-256 926bcdd9f2c2282c3636aeceed068f020122a471ba661aec5ec4194507374ec3. Independently downloaded; outer ZIP and APK ZIP integrity passed.
 - APK remains 0.5.0-alpha.14 / versionCode 18, size 9,283,536 bytes. Embedded and independently calculated SHA-256: 801b047b7c67ca2a9c586b6e5d19411bc6d519aeb655809828ab83e55ed7f4e0. Artifact expires 2026-12-16T08:34:09Z.
 - The root status update is documentation-only. No code, main, production, signing, secrets, or release changes.
+
+
+### Batch 37 — durable cross-process daily budget ledger (2026-12-02 UTC)
+
+- Implementation commit: `3f3991c9693b95390a53d0fbeda1f5f6986aee0b`. Follow-up CI integration fix: `d06574d053b43fcc1b942d6801d59a241f49ffc0`.
+- Replaced the mutable SharedPreferences budget ledger with an app-private, OS-file-locked ledger. Transactions read/modify/write under a stable `FileChannel.lock()`; the state is written to a temporary file, flushed with `fd.sync()`, and atomically replaced. Legacy SharedPreferences values migrate on first use. Corrupt/unknown-version/symlink state fails closed.
+- WorkManager's stable WorkRequest UUID reservation is now idempotent across process death/retry when the cap is unchanged. Its preflight no longer counts its own existing reservation as free capacity; mismatched caps fail closed.
+- Standalone local Kotlin/JVM validation against the exact committed core sources: **22/22 PASS**, including a barrier-synchronized three-process race (two 4,000-byte reservations succeed under a 10,000-byte shared limit; the third is rejected), persistence after constructing a new Context/store, retry idempotency, legacy migration, stale cleanup, corrupt-state and symlink refusal.
+- Added two JUnit regression tests for durable reload and corrupt-state rejection.
+- The first model workflow [46854126368](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46854126368) exposed a missing source input in `compile_worker_stubs.sh`; the new ledger file was added to that compilation and the source verifier in commit `d06574d`. This was an integration-test failure, not hidden; the corrected final run below passed.
+- Final model run [46854403400](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46854403400): **SUCCESS**, 319 PASS lines, 0 FAIL; persistent budget-store suite **22/22 PASS**; WorkManager/pinned OkHttp stub compilation **PASS**.
+- Final Android run [46854403321](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46854403321): **SUCCESS** on final branch head `d06574d053b43fcc1b942d6801d59a241f49ffc0`. JDK17, SDK35, Build Tools35, Gradle8.9, source verifier, `testDebugUnitTest`, `assembleDebug`, SHA-256 and artifact upload all passed.
+- Artifact ID `15591051155`, name `OPENLINK-P2.2-H-debug-apk`, ZIP size 3,292,157 bytes, ZIP SHA-256 `c039432a8d7dbe9456f38acc638544a58eb64e550b43db751a32199ce6519992`. Downloaded independently; outer ZIP integrity passed.
+- APK `0.5.0-alpha.15`, versionCode 19; size **9,303,576 bytes**. Embedded and independently calculated APK SHA-256 both equal `3605eda2a20667711e5e7fbdce2e5be65f39c0c6b805c2c18461d6b72e1cdef7`; APK ZIP integrity passed. Artifact expires `2026-12-16T09:48:33Z`.
+- Verified local copies: `/mnt/data/OPENLINK_RF_Mobile_0.5.0-alpha.15_Run58.apk` and matching `.sha256`.
+- No physical Android device or ADB is available; no on-device installation, Task Manager kill, Android 14/16 runtime or carrier acceptance is claimed.
+- Daily budget is now durable and cross-process. Aggregate cache reservations in `DownloadCacheCoordinator` remain process-local and are still a separate backlog item. The 12-hour stale reservation TTL remains a cleanup heuristic, not proof of active job state. The ledger counts OPENLINK payload bytes only, not all phone/mobile-network traffic.
+- The original ProxySafe 113-file archive was not found in the accessible Library/workspace; only workflow APK ZIPs were present. Expected source SHA-256 remains `87eafc420846308fadc11e1aa26c6a80f3ca60f13b1552948ecebcfc49de2f6a`. Full import remains unproven.
+- No main-branch, production, signing, secrets, release or PR merge changes.
+
+Links:
+- Final Android CI: https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46854403321
+- Final model CI: https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46854403400
+- Artifact: https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46854403321/artifacts/15591051155
+- Batch report: https://github.com/eddiecoulibaly1-dotcom/OPENLINK/blob/import/full-p2-2-h/android/P2.2-H/docs/UIDT_BATCH_37.md
