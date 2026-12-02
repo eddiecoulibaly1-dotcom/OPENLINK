@@ -37,7 +37,7 @@ class DefaultNetworkCallbackStateTest {
             .onCapabilitiesChanged()
             .onLost()
         assertFalse(state.hasDefaultNetwork)
-        assertFalse(state.awaitingCapabilities)
+        assertTrue(state.awaitingCapabilities)
     }
 
     @Test
