@@ -791,3 +791,15 @@ Rapport : https://github.com/eddiecoulibaly1-dotcom/OPENLINK/blob/import/full-p2
 - Latest verified APK remains alpha.20, artifact `15624942052`, size 9,362,232 bytes, SHA-256 `8fc0922d0b98775a0e02c94e01c02ae0356350b9199ceeaea54fc2e6e1703cca`; local checksum and ZIP integrity reverified.
 - Branch comparison after code changes: `import/full-p2-2-h` 335 commits ahead / 2 behind `main`. `main` remains `f20f7f3a2fbcee7e21fd0b302c34547e372a8669`. PR #2/#4/#5 remain open/unmerged; #6 closed unmerged. Issue #3 remains open.
 - Exact ProxySafe 113-file archive is still missing; the 110-file `Proxy.NO_PROXY` candidate remains excluded. No physical Android 14/16 device test, no merge, production, signing, release or secret change.
+
+
+## Batch 46 — diagnostics des jobs UIDT en attente (2026-12-02 UTC)
+
+- Correction d'un faux état « en attente » : `JobScheduler.allPendingJobs` inclut aussi les jobs déjà en cours. `MainActivity` utilise maintenant `getPendingJobReason()` (API 34+) pour distinguer PENDING, EXECUTING, MISSING et UNAVAILABLE.
+- Ajout du formateur des motifs JobScheduler 0–15 et du code 16 API 36 (échéance non atteinte), du lecteur fail-closed, des tests JUnit/JVM et des contrôles CI source. L'API multi-raisons API 36 reste non utilisée car compileSdk demeure 35 ; l'UI précise qu'une seule cause est rapportée.
+- Tests locaux Kotlin/JVM avec stubs : **35/35 PASS**. Gradle/Android JUnit/assembleDebug non exécutés localement (Gradle et SDK absents).
+- Version staging : `0.5.0-alpha.22`, versionCode 26. Commit applicatif : `74d94920928a21f9ad41494d0b00279430fa0644`. Aucun workflow push/PR ni statut combiné n'est apparu pour ce commit via les outils disponibles ; aucun APK alpha.22 n'est revendiqué.
+- Dernier APK vérifié : alpha.20, artefact `15624942052`, 9 362 232 octets, SHA-256 `8fc0922d0b98775a0e02c94e01c02ae0356350b9199ceeaea54fc2e6e1703cca` ; checksum et ZIP revérifiés.
+- Comparaison de branche avant cette mise à jour documentaire : `import/full-p2-2-h` 351 commits en avance / 2 en retard sur `main` ; `main` reste `f20f7f3a2fbcee7e21fd0b302c34547e372a8669`. PR #2/#4/#5 ouvertes, brouillon, non fusionnées ; PR #6 fermée sans fusion ; Issue #3 ouverte.
+- Archive ProxySafe exacte (113 fichiers, SHA-256 `87eafc420846308fadc11e1aa26c6a80f3ca60f13b1552948ecebcfc49de2f6a`) toujours introuvable. Aucun essai matériel Android 14/16, aucune fusion, aucun changement production/signature/secrets/release.
+- Rapport : https://github.com/eddiecoulibaly1-dotcom/OPENLINK/blob/import/full-p2-2-h/android/P2.2-H/docs/UIDT_BATCH_46.md
