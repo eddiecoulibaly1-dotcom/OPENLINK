@@ -26,6 +26,8 @@ import android.widget.TextView
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import java.net.URI
+import java.text.DateFormat
+import java.util.Date
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -43,6 +45,7 @@ class MainActivity : Activity() {
     private lateinit var statusView: TextView
     private lateinit var detailsView: TextView
     private lateinit var downloadStatusView: TextView
+    private lateinit var processExitView: TextView
     private lateinit var urlInput: EditText
     private lateinit var sizeInput: EditText
     private lateinit var allowMeteredInput: CheckBox
@@ -84,6 +87,7 @@ class MainActivity : Activity() {
             ?: UidtDownloadScheduler.latestJobId(this)
         buildUi()
         refreshNetworkSnapshot()
+        refreshProcessExitHistory()
         refreshWorkButton.isEnabled = currentWorkId != null || currentUidtJobId != null
     }
 
@@ -219,6 +223,26 @@ class MainActivity : Activity() {
             setTextIsSelectable(true)
         }
         root.addView(downloadStatusView)
+
+        root.addView(sectionTitle("Historique des arrêts Android"))
+        root.addView(TextView(this).apply {
+            text = "Diagnostic local fourni par Android 11+ : les cinq dernières fins de processus connues. Aucun rapport ni trace n'est envoyé."
+            textSize = 12f
+            setTextColor(0xFF526579.toInt())
+            setPadding(0, 0, 0, 8)
+        })
+        processExitView = TextView(this).apply {
+            text = "Historique des arrêts non encore lu."
+            textSize = 13f
+            setTextColor(0xFF263746.toInt())
+            setPadding(0, 4, 0, 8)
+            setTextIsSelectable(true)
+        }
+        root.addView(processExitView)
+        root.addView(Button(this).apply {
+            text = "Actualiser l'historique des arrêts"
+            setOnClickListener { refreshProcessExitHistory() }
+        }, matchWidth())
 
         refreshWorkButton = Button(this).apply {
             text = "Actualiser le statut du téléchargement"
@@ -430,6 +454,41 @@ class MainActivity : Activity() {
         }
         refreshWorkButton.isEnabled = true
         refreshWorkStatus()
+    }
+
+    private fun refreshProcessExitHistory() {
+        if (Build.VERSION.SDK_INT < ProcessExitDiagnostics.MIN_SUPPORTED_API) {
+            processExitView.text =
+                "Historique système indisponible : Android 11 (API 30) ou supérieur est nécessaire."
+            return
+        }
+        processExitView.text = "Lecture de l'historique local Android…"
+        queryExecutor.execute {
+            val records = ApplicationExitInfoReader.read(applicationContext)
+            runOnUiThread {
+                processExitView.text = if (records.isEmpty()) {
+                    "Aucun enregistrement historique disponible. Android ou le fabricant peut ne pas conserver de motif exploitable."
+                } else {
+                    buildString {
+                        append("Historique local Android — cinq entrées maximum. Aucune donnée transmise.\n\n")
+                        records.forEachIndexed { index, record ->
+                            val date = DateFormat.getDateTimeInstance(
+                                DateFormat.SHORT,
+                                DateFormat.MEDIUM
+                            ).format(Date(record.timestampMillis))
+                            append("\${index + 1}. $date\n")
+                            append("Motif : \${ProcessExitDiagnostics.label(Build.VERSION.SDK_INT, record.reasonCode, record.status)}\n")
+                            append("Code de statut système : \${record.status}\n")
+                            record.description?.let {
+                                append("Détail Android (indicatif) : $it\n")
+                            }
+                            append("\n")
+                        }
+                        append("Important : le motif « arrêt demandé par l'utilisateur » ne permet pas d'identifier spécifiquement un arrêt UIDT depuis Task Manager.")
+                    }
+                }
+            }
+        }
     }
 
     private fun refreshWorkStatus() {
