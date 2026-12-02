@@ -1,6 +1,13 @@
 package com.openlinkrf.mobile
 
 import java.io.File
+import java.nio.channels.FileChannel
+import java.nio.channels.FileLock
+import java.nio.channels.OverlappingFileLockException
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.StandardOpenOption
+import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.locks.ReentrantLock
 
@@ -10,15 +17,115 @@ sealed class DownloadDestinationLockAttempt {
     data class Failed(val reason: String) : DownloadDestinationLockAttempt()
 }
 
+internal sealed class DestinationFileLockAttempt {
+    data class Acquired(val lease: PersistentDestinationFileLock) : DestinationFileLockAttempt()
+    object Busy : DestinationFileLockAttempt()
+    data class Failed(val reason: String) : DestinationFileLockAttempt()
+}
+
 /**
- * Process-wide canonical-path lock shared by WorkManager, UIDT and DownloadEngine.
- * The current Worker and JobService use the app's default process (no android:process
- * override). The lock is intentionally non-persistent and is released if that process
- * dies. Reentrant acquisition lets the engine protect direct callers while Worker/UIDT
- * wrappers hold the wider lease across budget, cache metadata and eviction operations.
+ * OS-backed exclusive lock. The small lock file is deliberately retained after release:
+ * deleting a lock file while another process may have it open can split ownership across
+ * different inodes. The kernel releases FileLock automatically when the owning process dies.
+ */
+internal class PersistentDestinationFileLock private constructor(
+    private val channel: FileChannel,
+    private val fileLock: FileLock
+) : AutoCloseable {
+    override fun close() {
+        runCatching { fileLock.release() }
+        runCatching { channel.close() }
+    }
+
+    companion object {
+        fun tryAcquire(destination: File): DestinationFileLockAttempt {
+            var channel: FileChannel? = null
+            return try {
+                val rawParent = destination.absoluteFile.parentFile
+                    ?: return DestinationFileLockAttempt.Failed("Destination sans dossier parent.")
+                if (Files.isSymbolicLink(rawParent.toPath())) {
+                    return DestinationFileLockAttempt.Failed("Dossier de destination symbolique refusé.")
+                }
+                if (!rawParent.exists() && !rawParent.mkdirs()) {
+                    return DestinationFileLockAttempt.Failed("Impossible de créer le dossier de verrouillage.")
+                }
+                val parent = rawParent.canonicalFile
+                if (!parent.isDirectory || !parent.canRead() || !parent.canWrite()) {
+                    return DestinationFileLockAttempt.Failed("Dossier de destination indisponible.")
+                }
+                val canonicalTarget = destination.canonicalFile
+                if (canonicalTarget.parentFile?.path != parent.path) {
+                    return DestinationFileLockAttempt.Failed("Destination symbolique ou hors du dossier autorisé.")
+                }
+
+                val lockDirectory = File(parent, ".openlink-locks")
+                if (Files.isSymbolicLink(lockDirectory.toPath())) {
+                    return DestinationFileLockAttempt.Failed("Dossier de verrous symbolique refusé.")
+                }
+                if (!lockDirectory.exists() && !lockDirectory.mkdir()) {
+                    return DestinationFileLockAttempt.Failed("Impossible de créer le dossier des verrous.")
+                }
+                val canonicalLockDirectory = lockDirectory.canonicalFile
+                if (!canonicalLockDirectory.isDirectory || canonicalLockDirectory.parentFile?.path != parent.path) {
+                    return DestinationFileLockAttempt.Failed("Dossier des verrous hors du cache autorisé.")
+                }
+
+                val digest = MessageDigest.getInstance("SHA-256")
+                    .digest(canonicalTarget.path.toByteArray(Charsets.UTF_8))
+                    .joinToString("") { byte -> "%02x".format(byte) }
+                val lockFile = File(canonicalLockDirectory, digest + ".lck")
+                if (Files.isSymbolicLink(lockFile.toPath())) {
+                    return DestinationFileLockAttempt.Failed("Fichier de verrou symbolique refusé.")
+                }
+                channel = FileChannel.open(
+                    lockFile.toPath(),
+                    StandardOpenOption.CREATE,
+                    StandardOpenOption.WRITE,
+                    LinkOption.NOFOLLOW_LINKS
+                )
+                if (Files.isSymbolicLink(lockFile.toPath())) {
+                    channel.close()
+                    channel = null
+                    return DestinationFileLockAttempt.Failed("Fichier de verrou remplacé par un lien symbolique.")
+                }
+                val acquired = try {
+                    channel.tryLock()
+                } catch (_: OverlappingFileLockException) {
+                    null
+                }
+                if (acquired == null) {
+                    channel.close()
+                    channel = null
+                    DestinationFileLockAttempt.Busy
+                } else {
+                    val heldChannel = channel
+                    channel = null
+                    DestinationFileLockAttempt.Acquired(PersistentDestinationFileLock(heldChannel, acquired))
+                }
+            } catch (error: Exception) {
+                runCatching { channel?.close() }
+                DestinationFileLockAttempt.Failed(
+                    "Verrou interprocessus indisponible : " +
+                        (error.message ?: error.javaClass.simpleName).take(120).replace('\n', ' ')
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Canonical-path lock shared by WorkManager, UIDT and DownloadEngine, with an OS file lock
+ * that also excludes another OPENLINK process. Reentrant acquisition within the same thread
+ * lets Worker/JobService wrappers protect the wider budget/cache operation and the engine.
+ * The kernel releases the OS lock after abrupt process death; resumable payload + ETag metadata
+ * remain on disk and can be validated by DownloadResumeStore on the next attempt.
  */
 object DownloadDestinationLock {
-    internal class Entry(val lock: ReentrantLock, var references: Int)
+    internal class Entry(
+        val lock: ReentrantLock,
+        val processLock: PersistentDestinationFileLock,
+        var references: Int
+    )
 
     private val monitor = Any()
     private val entries = HashMap<String, Entry>()
@@ -28,7 +135,7 @@ object DownloadDestinationLock {
             destination.canonicalFile.path
         } catch (error: Exception) {
             return DownloadDestinationLockAttempt.Failed(
-                "Impossible de canonicaliser la destination : \${safeMessage(error)}"
+                "Impossible de canonicaliser la destination : " + safeMessage(error)
             )
         }
         if (key.isBlank()) return DownloadDestinationLockAttempt.Failed("Destination vide.")
@@ -39,7 +146,12 @@ object DownloadDestinationLock {
                 current.references += 1
                 current
             } else {
-                Entry(ReentrantLock(), 1).also { entries[key] = it }
+                val processLock = when (val result = PersistentDestinationFileLock.tryAcquire(File(key))) {
+                    is DestinationFileLockAttempt.Acquired -> result.lease
+                    DestinationFileLockAttempt.Busy -> return DownloadDestinationLockAttempt.Busy
+                    is DestinationFileLockAttempt.Failed -> return DownloadDestinationLockAttempt.Failed(result.reason)
+                }
+                Entry(ReentrantLock(), processLock, 1).also { entries[key] = it }
             }
         }
 
@@ -72,6 +184,7 @@ object DownloadDestinationLock {
             if (entry.references > 0) entry.references -= 1
             if (entry.references == 0 && !entry.lock.isLocked && !entry.lock.hasQueuedThreads() && entries[key] === entry) {
                 entries.remove(key)
+                runCatching { entry.processLock.close() }
             }
         }
     }
