@@ -691,3 +691,20 @@ Voir docs/UIDT_BATCH_40.md.
 - Version staging : 0.5.0-alpha.18, versionCode 22. Aucun changement de main, aucune fusion, aucun changement de signature/secrets/release.
 
 Voir rapport Batch 41 : docs/UIDT_BATCH_41.md.
+
+
+### Vérification finale Batch 41 — alpha.18 (2026-12-02 UTC)
+
+- Commit applicatif : 100c3bce7acd179208515cf400e32468de787a5a. HEAD documentaire de la branche avant ce suivi : même commit.
+- Arbre Git récursif vérifié après commit applicatif : 229 entrées, 174 blobs, 127 blobs sous android/P2.2-H, non tronqué.
+- Comparaison avec main : 293 commits en avance, 2 en retard ; main inchangée à f20f7f3a2fbcee7e21fd0b302c34547e372a8669.
+- Android Run 65 [46896331832](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46896331832) SUCCESS ; Model Run 82 [46896331330](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46896331330) SUCCESS.
+- Modèles/adaptateurs : 332 PASS, 0 FAIL ; WorkStopReasonFormatterTestRunner 19/19 ; compile_worker_stubs PASS.
+- Android : source verifier PASS, JDK17, SDK35/Build Tools 35.0.0, Gradle8.9, testDebugUnitTest PASS, assembleDebug PASS, SHA-256 et upload PASS. BUILD SUCCESSFUL en 1 min 41 s.
+- Artefact alpha.18 ID 15612381068, ZIP SHA-256 ed99bfa56250c6408bbd46b59b4b4c70d2a75e779bf096cd364691edc618dfa4, expiration 2026-12-16T13:55:15Z.
+- APK 9 343 436 octets, SHA-256 91ee39b6acf9d40e12c73b8aac6427c684ab4d57b6df9fd2349ca05614b54c88 ; checksum interne et intégrité ZIP vérifiés.
+- Version 0.5.0-alpha.18, versionCode 22. Avertissements non bloquants : sdkmanager CLI déprécié et Notification.Builder.addAction(int, CharSequence, PendingIntent) déprécié.
+- Aucun téléphone/ADB : aucune installation physique revendiquée. Archive ProxySafe originale 113 fichiers toujours non réconciliée ; le candidat 110 fichiers avec Proxy.NO_PROXY reste exclu. PR #2, #4, #5 toujours ouvertes/brouillon/non fusionnées ; Issue #3 ouverte.
+- Aucun changement de main, production, secrets, signature, release ou état de fusion.
+
+Voir docs/UIDT_BATCH_41.md.

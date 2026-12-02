@@ -39,3 +39,15 @@ Version visée : 0.5.0-alpha.18 (versionCode 22)
 - Android UIDT : https://developer.android.com/develop/background-work/background-tasks/uidt
 - WorkInfo.stopReason et constantes : https://developer.android.com/reference/androidx/work/WorkInfo
 - ListenableWorker.getStopReason : https://developer.android.com/reference/androidx/work/ListenableWorker
+
+
+## Validation CI finale — alpha.18
+
+- Commit applicatif : 100c3bce7acd179208515cf400e32468de787a5a.
+- Android Run 65 [46896331832](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46896331832) : SUCCESS. Source verifier PASS ; JDK 17 ; Android SDK 35 / Build Tools 35.0.0 ; Gradle 8.9 ; testDebugUnitTest PASS ; assembleDebug PASS ; SHA-256 et upload PASS. BUILD SUCCESSFUL, 40 tâches (39 exécutées, 1 à jour).
+- Model Run 82 [46896331330](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46896331330) : SUCCESS. 332 assertions/tests de modèles et adaptateurs, dont WorkStopReasonFormatterTestRunner 19/19 ; compilation Worker/OkHttp contre stubs PASS.
+- Artefact GitHub : 15612381068, nom OPENLINK-P2.2-H-debug-apk, ZIP 3 307 612 octets, SHA-256 ed99bfa56250c6408bbd46b59b4b4c70d2a75e779bf096cd364691edc618dfa4, expiration 2026-12-16T13:55:15Z.
+- APK extrait : 9 343 436 octets, SHA-256 91ee39b6acf9d40e12c73b8aac6427c684ab4d57b6df9fd2349ca05614b54c88. Le checksum contenu dans l'artefact correspond ; l'archive de livraison et l'archive APK passent le test ZIP.
+- Version compilée : 0.5.0-alpha.18, versionCode 22.
+- Avertissements non bloquants : l'outil sdkmanager CLI est annoncé déprécié par Android ; Notification.Builder.addAction(int, CharSequence, PendingIntent) est déprécié. Aucun échec associé.
+- Pas d'installation sur téléphone/ADB disponible : la validation matérielle reste ouverte.
