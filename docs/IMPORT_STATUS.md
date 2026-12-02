@@ -264,3 +264,44 @@ Next: import remaining archive files in verified small batches; review backup ex
 2. Reconstitute Android root Gradle configuration, run JDK17/SDK35/Gradle8.9 unit tests and assembleDebug.
 3. Install on real phone and validate authorized Wi-Fi/cellular, captive portal, metered/Data Saver/roaming, proxy, HTTPS probe and interruption/resume.
 4. Review signed URL metadata/backup policy, cache concurrency and Android16 stop reasons before release.
+
+
+## Run 36 — Android app scaffold, first full Gradle build and APK (2026-12-02 00:49 UTC)
+
+### Repository census and boundaries
+- Main HEAD remains `f20f7f3a2fbcee7e21fd0b302c34547e372a8669`; no main changes.
+- Import branch code head for this run: `24bb26363cde3cd1c1efe96804d65677a37f5645`.
+- Compare main..import: 189 commits ahead, 2 behind, 120 changed files.
+- Verified recursive Git tree: 128 blobs total, 85 under `android/P2.2-H/`. This is a Git-tree census, not a source-archive import count.
+- Eight P2.2-H integration files were newly authored this run (Gradle settings/build files, app module, manifest, MainActivity, source verifier, integration note). They are not byte-exact archive files.
+- The ProxySafe source ZIP (113 files; expected SHA-256 `87eafc420846308fadc11e1aa26c6a80f3ca60f13b1552948ecebcfc49de2f6a`) was not found in the current workspace, conversation files or Library search. The prior 57/113 ledger is historical and not revalidated in this run. No full-import claim.
+
+### Android integration scaffold
+- New Gradle project under `android/P2.2-H`.
+- JDK 17; Gradle 8.9; AGP 8.7.3; Kotlin 2.0.21; compile/target SDK 35; minSdk 29.
+- WorkManager 2.12.0 (stable release 2026-09-23; minSdk 24) and OkHttp 4.12.0.
+- MainActivity observes only the app's default network via `registerDefaultNetworkCallback`; network choice opens Android's Internet panel for user action.
+- Download UI requires a user-entered HTTPS URL, explicit confirmation and a 1–25 MiB hard cap. Unmetered is default; metered needs explicit consent; the download policy blocks roaming.
+- Manifest includes only INTERNET and ACCESS_NETWORK_STATE for network functions; cleartext traffic is disabled. No location, Wi-Fi scan, network-change or forced-routing permission.
+- WorkManager integration is for bounded short/interruption-tolerant transfers only. Android 14+ UIDT is not yet implemented; no long-transfer capability is claimed.
+
+### CI evidence and corrections
+- First Android build Run `46781096474` failed at Kotlin compilation because OkHttp 4.12's `Response.body` is nullable. No APK was produced by that run.
+- Corrected the adapter to handle a missing body safely; changed compile/test stubs to model nullable response bodies and added a regression test.
+- Converted `CidrRange` from a private-constructor data class to an immutable regular class, avoiding a Kotlin 2.1-breaking copy() warning; added five JUnit tests.
+- Model/adapter Run `46781682321` on head `24bb26363cde3cd1c1efe96804d65677a37f5645`: SUCCESS, 280 PASS output lines; 8 pinned OkHttp adapter tests; Worker/transport stub compilation PASS.
+- Android Gradle Run `46781682278` on the same head: **SUCCESS**. JDK17, Android SDK35/Build Tools35.0.0, Gradle8.9, source/safety verifier, `testDebugUnitTest`, `assembleDebug`, APK SHA-256 and artifact upload all passed.
+
+### Full-engine debug APK artifact
+- Artifact ID: `15557930600`, name `OPENLINK-P2.2-H-debug-apk`, expires 2026-12-16T00:48:59Z.
+- Artifact ZIP size: 3,232,692 bytes; SHA-256: `fb8bd7ebb5bb8f4448306ac4ff920dbbebe9d022b9b2437e6d0de81cb85cbac2`.
+- Extracted APK size: 9,152,308 bytes; SHA-256: `b780c4e824c6e0ae496079f31605b438855ca93b3da7bc8921ec0ef803c554f5`.
+- APK's embedded checksum matched independently computed SHA-256; ZIP integrity passed; classes.dex, classes2.dex, classes3.dex, AndroidManifest.xml and resources.arsc are present.
+- This is a debug build of the partially imported P2.2-H tree plus newly authored integration scaffold. It is not a build of all 113 original archive files.
+
+### Remaining gates
+1. Recover the exact ProxySafe ZIP through an authorized upload route and reconcile every original archive path/hash against the full recursive Git tree.
+2. Implement Android 14+ UIDT JobService for long user-initiated transfers, with notification, estimated bytes, stop reasons and Android 16 quota tests; keep current WorkManager cap for short transfers.
+3. Add instrumentation/device tests for Wi-Fi/cellular, captive portal, metered/Data Saver, roaming, proxy, HTTPS and interruptions.
+4. No ADB or physical Android device was available; installation and live-network validation remain untested.
+5. PR #5 remains draft/open/unmerged; no release, signing or secrets changes.
