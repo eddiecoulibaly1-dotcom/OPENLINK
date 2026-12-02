@@ -16,6 +16,8 @@ required=(
   "app/src/main/java/com/openlinkrf/mobile/DownloadEngine.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadDestinationLock.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadCacheCoordinator.kt"
+  "app/src/main/java/com/openlinkrf/mobile/DownloadCacheQuota.kt"
+  "scripts/DownloadCacheQuotaTestRunner.kt"
   "app/src/test/java/com/openlinkrf/mobile/DownloadCacheCoordinatorTest.kt"
   "scripts/DownloadCacheCoordinatorTestRunner.kt"
   "app/src/test/java/com/openlinkrf/mobile/DownloadDestinationLockTest.kt"
@@ -77,6 +79,12 @@ grep -Fq 'DownloadCacheCoordinator.tryReserve(directory, target, maximumBytes)' 
 grep -Fq 'cacheLease.commit(result.bytes.coerceAtLeast(1L)' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
 grep -Fq 'cacheLease.commit(result.bytes.coerceAtLeast(1L)' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt
 grep -Fq 'DownloadCacheCoordinatorTestRunner' scripts/run_all_model_tests.sh
+grep -Fq 'PARTIAL_SUFFIX = ".resume.part"' app/src/main/java/com/openlinkrf/mobile/DownloadCacheQuota.kt
+grep -Fq 'Files.isSymbolicLink(file.toPath())' app/src/main/java/com/openlinkrf/mobile/DownloadCacheQuota.kt
+grep -Fq 'filter { it.targetPath !in partialTargets }' app/src/main/java/com/openlinkrf/mobile/DownloadCacheQuota.kt
+grep -Fq 'orphan partial payloads count against bytes' scripts/DownloadCacheQuotaTestRunner.kt
+grep -Fq 'orphan partial payloads count against shared reservations' scripts/DownloadCacheCoordinatorTestRunner.kt
+grep -Fq 'orphanPartialPayloadsCountAgainstSharedQuota' app/src/test/java/com/openlinkrf/mobile/DownloadCacheCoordinatorTest.kt
 grep -Fq 'DownloadCacheCoordinator.kt' scripts/compile_worker_stubs.sh
 grep -Fq 'DownloadDestinationLockTestRunner' scripts/run_all_model_tests.sh
 grep -Fq 'androidx.work:work-runtime-ktx:2.12.0' app/build.gradle.kts
