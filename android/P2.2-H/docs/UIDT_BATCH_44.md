@@ -44,3 +44,14 @@ Version staging : \`0.5.0-alpha.21\` (versionCode 25)
 
 L'archive ProxySafe originale reste à réconcilier : 113 fichiers, 432 419 octets décompressés, SHA-256 attendu \`87eafc420846308fadc11e1aa26c6a80f3ca60f13b1552948ecebcfc49de2f6a\`. Le candidat de 110 fichiers et SHA-256 \`d70cdae0f27d786a9ba58a9672afbc78f972529228e11dabcbbb0adbf22f3049\` demeure exclu car il force \`Proxy.NO_PROXY\`.
 
+
+
+## Validation CI — état vérifié
+
+- Le commit applicatif qui ajoute l'UI de reprise est \`a2fa123da65349516667ca8afae228b8dacc28f4\`.
+- Les commits qui ajoutent le modèle/tests sont \`0a4587f19c04d3cd39efbd0a58bbb234b69299b4\`, \`660fac3b6447bf70fc1d3e327e617a493b9e01db\`, puis \`079b61509ca23bd080e697179d2d55a51aca670e\` (correction de visibilité Kotlin : les types exposant \`ProcessExitRecord\` sont \`internal\`).
+- La configuration staging passe à \`0.5.0-alpha.21\`, versionCode 25.
+- Les 18 assertions Kotlin/JVM locales passent après la correction de visibilité. La compilation du test JUnit contre des stubs et \`bash -n\` du script dédié passent aussi. Les dépendances Android/persistance de ce runner local sont des stubs ; ce résultat ne remplace pas Gradle/JUnit.
+- Le workflow model a été étendu pour accepter les événements \`pull_request\` sur les changements P2.2-H. Un PR temporaire de validation #6 a été ouvert vers la branche staging puis fermé sans fusion ; GitHub n'a déclenché aucun workflow push ni pull_request pour les commits créés par le connecteur. Les statuts combinés sont vides. **Aucune CI Android alpha.21 ni aucun APK alpha.21 n'est revendiqué.**
+- PR #6 : https://github.com/eddiecoulibaly1-dotcom/OPENLINK/pull/6 (fermée, non fusionnée, validation seulement).
+- Le dernier APK effectivement construit et revérifié reste alpha.20, artefact 15624942052, SHA-256 \`8fc0922d0b98775a0e02c94e01c02ae0356350b9199ceeaea54fc2e6e1703cca\`. Archive APK ZIP valide ; aucun appareil physique/ADB n'est disponible.
