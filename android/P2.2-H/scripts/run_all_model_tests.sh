@@ -78,6 +78,7 @@ runners=(
   "WorkStopReasonFormatterTestRunner"
   "ProcessExitDiagnosticsTestRunner"
   "DownloadRecoveryAdvisorTestRunner"
+  "JobSchedulerStopReasonFormatterTestRunner"
 )
 
 resolved_sources=()
