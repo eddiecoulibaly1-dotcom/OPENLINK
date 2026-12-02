@@ -43,3 +43,12 @@ Branch: `import/full-p2-2-h` (batch staged from `work/batch38-ledger-tests` afte
 ## Safety
 
 No automatic network switching, private-network scanning, captive-portal bypass, TLS weakening, radio interception, operator circumvention, or claim that ambient radio waves create Internet access. No changes to `main`, production, signing, release configuration or secrets.
+
+
+## Final staging-branch integration
+
+- The batch was fast-forwarded into `import/full-p2-2-h` from the isolated work branches; the pre-report branch head was `30c9250ea9ee6adf1c8668856eef19aeeea42e94`. `main` was not modified.
+- Production WorkManager and UIDT call sites pass `File(applicationContext.filesDir, "openlink_cache_reservations")` and `File(appContext.filesDir, "openlink_cache_reservations")` respectively, so the ledger itself is outside the evictable payload directory.
+- Expanded local model runner: **24/24 PASS**, including corrupt-state refusal, symlinked-ledger refusal and explicit filesDir/payload-directory separation.
+- Read-back checks confirm the new source, coordinator, both production call sites, test runner, source verifier, report and `0.5.0-alpha.16` Gradle version are present on the staging branch.
+- The GitHub commit-status endpoint currently returns no status contexts and the available commit-workflow lookup returns no push-run records. Therefore no new Android CI result or alpha.16 APK is claimed yet; the last fully verified APK remains alpha.15.
