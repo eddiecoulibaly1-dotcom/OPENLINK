@@ -143,11 +143,11 @@ while IFS= read -r -d '' script; do
 done < <(find scripts -type f -name '*.sh' -print0)
 
 worker_lock_line="$(grep -nF 'DownloadDestinationLock.tryAcquire(target)' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt | head -n1 | cut -d: -f1)"
-worker_cache_line="$(grep -nF 'DownloadCacheCoordinator.tryReserve(directory, target, expectedBytes, StatFs(directory.absolutePath).availableBytes)' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt | head -n1 | cut -d: -f1)"
+worker_cache_line="$(grep -nF 'DownloadCacheCoordinator.tryReserve(directory, target, expectedBytes, StatFs(directory.absolutePath).availableBytes, File(applicationContext.filesDir, "openlink_cache_reservations"))' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt | head -n1 | cut -d: -f1)"
 worker_engine_line="$(grep -nF 'DownloadEngine(client = OkHttpPinnedDownloadHttpClient()' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt | head -n1 | cut -d: -f1)"
 worker_metadata_line="$(grep -nF 'val metadataPrefs' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt | head -n1 | cut -d: -f1)"
 uidt_lock_line="$(grep -nF 'DownloadDestinationLock.tryAcquire(target)' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt | head -n1 | cut -d: -f1)"
-uidt_cache_line="$(grep -nF 'DownloadCacheCoordinator.tryReserve(directory, target, maximumBytes, StatFs(directory.absolutePath).availableBytes)' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt | head -n1 | cut -d: -f1)"
+uidt_cache_line="$(grep -nF 'DownloadCacheCoordinator.tryReserve(directory, target, maximumBytes, StatFs(directory.absolutePath).availableBytes, File(appContext.filesDir, "openlink_cache_reservations"))' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt | head -n1 | cut -d: -f1)"
 uidt_engine_line="$(grep -nF 'DownloadEngine(client = boundClient' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt | head -n1 | cut -d: -f1)"
 uidt_metadata_line="$(grep -nF 'val metadataPrefs' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt | head -n1 | cut -d: -f1)"
 if [[ -z "$worker_lock_line" || -z "$worker_metadata_line" || -z "$uidt_lock_line" || -z "$uidt_metadata_line" || -z "$worker_cache_line" || -z "$uidt_cache_line" || -z "$worker_engine_line" || -z "$uidt_engine_line" ]] || (( worker_lock_line >= worker_metadata_line || uidt_lock_line >= uidt_metadata_line || worker_cache_line >= worker_engine_line || uidt_cache_line >= uidt_engine_line )); then
