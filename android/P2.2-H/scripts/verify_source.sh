@@ -181,4 +181,13 @@ grep -Fq 'same work ID reservation is idempotent after process restart' "$daily_
 grep -Fq 'DailyDownloadBudgetLedger.kt' scripts/run_daily_budget_store_tests.sh
 grep -Fq 'val existingBudgetReservation = budgetSnapshot.reservations[workId]' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
 
+grep -Fq 'DownloadCacheReservationLedger.kt' scripts/run_all_model_tests.sh
+grep -Fq 'DownloadCacheReservationLedger.kt' scripts/compile_worker_stubs.sh
+grep -Fq 'ledger.reserve(reservation)' app/src/main/java/com/openlinkrf/mobile/DownloadCacheCoordinator.kt
+grep -Fq 'ledger.release(handle)' app/src/main/java/com/openlinkrf/mobile/DownloadCacheCoordinator.kt
+grep -Fq 'channel.tryLock()' app/src/main/java/com/openlinkrf/mobile/DownloadCacheReservationLedger.kt
+grep -Fq 'pruneStale(root, stored)' app/src/main/java/com/openlinkrf/mobile/DownloadCacheReservationLedger.kt
+grep -Fq 'aggregate cache quota is enforced across processes' scripts/DownloadCacheCoordinatorTestRunner.kt
+grep -Fq 'stale reservation is pruned after process death' scripts/DownloadCacheCoordinatorTestRunner.kt
+
 echo "OPENLINK P2.2-H source integration checks: PASS"
