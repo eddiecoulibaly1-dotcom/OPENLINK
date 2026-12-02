@@ -1,15 +1,29 @@
 package android.content
 
+import android.app.job.JobScheduler
 import android.net.ConnectivityManager
 import java.io.File
 
 open class Context {
     val filesDir: File = File(System.getProperty("java.io.tmpdir"), "openlink-stub-files")
     private val prefs = mutableMapOf<String, SharedPreferences>()
-    fun getSharedPreferences(name: String, mode: Int): SharedPreferences = prefs.getOrPut(name) { SharedPreferences() }
-    fun getSystemService(name: String): Any? = if (name == CONNECTIVITY_SERVICE) ConnectivityManager() else null
+
+    fun getSharedPreferences(name: String, mode: Int): SharedPreferences =
+        prefs.getOrPut(name) { SharedPreferences() }
+
+    open fun getSystemService(name: String): Any? = when (name) {
+        CONNECTIVITY_SERVICE -> ConnectivityManager()
+        JOB_SCHEDULER_SERVICE -> JobScheduler()
+        else -> null
+    }
+
     fun <T> getSystemService(clazz: Class<T>): T? = null
-    companion object { const val CONNECTIVITY_SERVICE = "connectivity"; const val MODE_PRIVATE = 0 }
+
+    companion object {
+        const val CONNECTIVITY_SERVICE = "connectivity"
+        const val JOB_SCHEDULER_SERVICE = "jobscheduler"
+        const val MODE_PRIVATE = 0
+    }
 }
 
 class SharedPreferences {
