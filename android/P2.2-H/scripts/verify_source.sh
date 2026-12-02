@@ -11,6 +11,8 @@ required=(
   "app/build.gradle.kts"
   "app/src/main/AndroidManifest.xml"
   "app/src/main/java/com/openlinkrf/mobile/MainActivity.kt"
+  "app/src/main/java/com/openlinkrf/mobile/CidrRange.kt"
+  "app/src/test/java/com/openlinkrf/mobile/CidrRangeTest.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadEngine.kt"
   "app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt"
   "app/src/main/java/com/openlinkrf/mobile/OkHttpPinnedDownloadHttpClient.kt"
@@ -40,6 +42,7 @@ fi
 
 grep -Fq 'registerDefaultNetworkCallback' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
 grep -Fq 'Settings.Panel.ACTION_INTERNET_CONNECTIVITY' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
+grep -Fq 'class CidrRange private constructor' app/src/main/java/com/openlinkrf/mobile/CidrRange.kt
 grep -Fq 'MAX_BYTES = 25L * 1024 * 1024' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
 grep -Fq 'androidx.work:work-runtime-ktx:2.12.0' app/build.gradle.kts
 grep -Fq 'com.squareup.okhttp3:okhttp:4.12.0' app/build.gradle.kts
