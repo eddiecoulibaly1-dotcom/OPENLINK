@@ -14,6 +14,9 @@ required=(
   "app/src/main/java/com/openlinkrf/mobile/CidrRange.kt"
   "app/src/test/java/com/openlinkrf/mobile/CidrRangeTest.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadEngine.kt"
+  "app/src/main/java/com/openlinkrf/mobile/DownloadDestinationLock.kt"
+  "app/src/test/java/com/openlinkrf/mobile/DownloadDestinationLockTest.kt"
+  "scripts/DownloadDestinationLockTestRunner.kt"
   "app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt"
   "app/src/main/java/com/openlinkrf/mobile/OkHttpPinnedDownloadHttpClient.kt"
   "app/src/main/java/com/openlinkrf/mobile/UidtDownloadScheduler.kt"
@@ -54,6 +57,15 @@ grep -Fq 'registerDefaultNetworkCallback' app/src/main/java/com/openlinkrf/mobil
 grep -Fq 'Settings.Panel.ACTION_INTERNET_CONNECTIVITY' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
 grep -Fq 'class CidrRange private constructor' app/src/main/java/com/openlinkrf/mobile/CidrRange.kt
 grep -Fq 'MAX_BYTES = 25L * 1024 * 1024' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
+grep -Fq 'ExistingWorkPolicy.APPEND_OR_REPLACE' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
+if grep -Fq 'ExistingWorkPolicy.REPLACE' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt; then
+  echo "::error::WorkManager must not cancel an active same-URL transfer."
+  exit 1
+fi
+grep -Fq 'DownloadDestinationLock.tryAcquire(request.destination)' app/src/main/java/com/openlinkrf/mobile/DownloadEngine.kt
+grep -Fq 'DownloadDestinationLock.tryAcquire(target)' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
+grep -Fq 'DownloadDestinationLock.tryAcquire(target)' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt
+grep -Fq 'DownloadDestinationLockTestRunner' scripts/run_all_model_tests.sh
 grep -Fq 'androidx.work:work-runtime-ktx:2.12.0' app/build.gradle.kts
 grep -Fq 'com.squareup.okhttp3:okhttp:4.12.0' app/build.gradle.kts
 grep -Fq 'android.permission.RUN_USER_INITIATED_JOBS' "$manifest"
@@ -89,5 +101,14 @@ grep -Fq 'fun socketFactory(factory: SocketFactory)' scripts/test-stubs/okhttp3/
 while IFS= read -r -d '' script; do
   bash -n "$script"
 done < <(find scripts -type f -name '*.sh' -print0)
+
+worker_lock_line="$(grep -nF 'DownloadDestinationLock.tryAcquire(target)' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt | head -n1 | cut -d: -f1)"
+worker_metadata_line="$(grep -nF 'val metadataPrefs' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt | head -n1 | cut -d: -f1)"
+uidt_lock_line="$(grep -nF 'DownloadDestinationLock.tryAcquire(target)' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt | head -n1 | cut -d: -f1)"
+uidt_metadata_line="$(grep -nF 'val metadataPrefs' app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt | head -n1 | cut -d: -f1)"
+if [[ -z "$worker_lock_line" || -z "$worker_metadata_line" || -z "$uidt_lock_line" || -z "$uidt_metadata_line" ]] || (( worker_lock_line >= worker_metadata_line || uidt_lock_line >= uidt_metadata_line )); then
+  echo "::error::The shared destination lease must cover budget/cache metadata and eviction operations in both schedulers."
+  exit 1
+fi
 
 echo "OPENLINK P2.2-H source integration checks: PASS"

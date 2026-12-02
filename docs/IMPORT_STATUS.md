@@ -384,3 +384,19 @@ See [Run 37 report](ANDROID_NETWORK_CALLBACK_RUN37.md). Main remains unchanged. 
 - main remains unchanged; PR #5 remains open/draft/unmerged. No production, release, signing or secrets changes.
 
 See android/P2.2-H/docs/UIDT_BATCH_29.md for implementation and test details.
+
+
+## Run 16 / Batch 30 — shared WorkManager/UIDT destination lock (2026-12-02 UTC)
+
+- Fresh GitHub branch census: \`import/full-p2-2-h\` HEAD \`ea83464e4a2ffb7b6a3eec71e2dc4a496bd148c5\`; \`main\` remains \`f20f7f3a2fbcee7e21fd0b302c34547e372a8669\`. Branch list includes main, diagnostic MVP, P2.2-I advisor, P2.2-J proxy policy, import branch and scheduler-policy import branch.
+- Recursive tree at branch head: 202 entries, 147 blobs, 103 blobs under \`android/P2.2-H/\`; tree not truncated. The tree includes root Gradle settings/build files, app module, manifest, MainActivity, Worker, UIDT service and tests. These counts are repository-tree counts, not a reconciliation of the original 113-file ProxySafe archive.
+- The named ProxySafe ZIP and its expected SHA-256 were not found in the Library search. Full original-archive import remains unverified; do not infer it from the presence of the Gradle project.
+- Verified latest P2.2-H Android build Run \`46805152649\` on code commit \`dcad15bc28f726e29dc96206551107a8a4ec9db4\`: **SUCCESS**. JDK17, Android SDK35/Build Tools35.0.0, Gradle8.9, source verifier, \`testDebugUnitTest\`, \`assembleDebug\`, SHA-256 and artifact upload all passed.
+- Run \`46805152649\` artifact \`15568696497\`, ZIP SHA-256 \`652b69e9f8bb63058c2c156e61688f0ea9107a00bb4e3e7ad4449de50c525415\`. Downloaded archive integrity passed. APK size 9,224,116 bytes; embedded checksum matched independent SHA-256 \`3cc96af0cee3df9adc5ae2663a26bff15d84f63a58be5ebccd2acbc482b48696\`; APK ZIP integrity passed and manifest/resources/three DEX files were present. This APK is the last verified build before Batch30.
+- Batch30 serializes the entire destination lifecycle across WorkManager and UIDT with a canonical-path, process-wide reentrant lock. Both schedulers hold the outer lease across budget, cache metadata, engine, and eviction; DownloadEngine also guards direct callers. Busy destinations defer/retry; path errors fail closed. Current manifest uses the default app process; no cross-process guarantee is claimed.
+- WorkManager unique-work policy changed from REPLACE to APPEND_OR_REPLACE so a repeated same-URL request queues instead of cancelling an active Worker.
+- Local Kotlin/JVM 1.9.0 lock runner: **7/7 PASS**. Six JUnit cases, combined model-suite integration, source-verifier invariants and Android Gradle build are pending CI.
+- App version bumped to 0.5.0-alpha.10 / versionCode 14.
+- No physical phone/ADB access; live Wi-Fi/cellular, captive portal, Android14/16 UIDT Task Manager stop/retry and notification validation remain pending. Main, production, release signing and secrets unchanged.
+
+See \`android/P2.2-H/docs/UIDT_BATCH_30.md\`.

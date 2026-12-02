@@ -59,6 +59,19 @@ class DownloadEngine(
     private val policyProvider: () -> DownloadPolicyInput
 ) {
     fun download(request: DownloadRequest): DownloadResult {
+        return when (val attempt = DownloadDestinationLock.tryAcquire(request.destination)) {
+            is DownloadDestinationLockAttempt.Acquired -> attempt.lease.use { downloadLocked(request) }
+            DownloadDestinationLockAttempt.Busy -> DownloadResult.Failed(
+                "Une autre tâche OPENLINK utilise déjà cette destination; reprise différée.",
+                retryable = true
+            )
+            is DownloadDestinationLockAttempt.Failed -> DownloadResult.Failed(
+                "Verrou de destination indisponible : ${attempt.reason}"
+            )
+        }
+    }
+
+    private fun downloadLocked(request: DownloadRequest): DownloadResult {
         if (request.maximumBytes <= 0) return DownloadResult.Failed("Limite de taille invalide.")
         if (request.maximumBytes > 25L * 1024 * 1024) return DownloadResult.Failed("Limite OPENLINK de 25 MiB dépassée.")
         if (request.connectTimeoutMs !in 1..60_000 || request.readTimeoutMs !in 1..60_000) return DownloadResult.Failed("Délai invalide.")

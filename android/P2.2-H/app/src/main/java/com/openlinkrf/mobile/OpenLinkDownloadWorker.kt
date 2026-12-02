@@ -45,7 +45,8 @@ object OpenLinkDownloadScheduler {
             .addTag("openlink-user-download")
             .build()
         val key = sha256(url.toByteArray(Charsets.UTF_8))
-        WorkManager.getInstance(context).enqueueUniqueWork("openlink-download-$key", ExistingWorkPolicy.REPLACE, request)
+        // APPEND_OR_REPLACE queues same-URL requests; REPLACE would cancel an active transfer.
+        WorkManager.getInstance(context).enqueueUniqueWork("openlink-download-$key", ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         return request.id
     }
 
@@ -67,6 +68,13 @@ class OpenLinkDownloadWorker(context: Context, parameters: WorkerParameters) : W
         val key = MessageDigest.getInstance("SHA-256").digest(url.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
         val directory = File(applicationContext.filesDir, "openlink_downloads")
         val target = File(directory, "$key.bin")
+        val destinationLease = when (val attempt = DownloadDestinationLock.tryAcquire(target)) {
+            is DownloadDestinationLockAttempt.Acquired -> attempt.lease
+            DownloadDestinationLockAttempt.Busy -> return Result.retry()
+            is DownloadDestinationLockAttempt.Failed ->
+                return Result.failure(Data.Builder().putString("reason", attempt.reason).build())
+        }
+        return destinationLease.use {
         val metadataPrefs = applicationContext.getSharedPreferences("openlink_download_metadata", Context.MODE_PRIVATE)
         val previous = HttpCacheValidators(metadataPrefs.getString("$key.etag", null), metadataPrefs.getString("$key.modified", null))
         val budgetStore = DailyDownloadBudgetStore(applicationContext)
@@ -171,6 +179,7 @@ class OpenLinkDownloadWorker(context: Context, parameters: WorkerParameters) : W
             }
         } finally {
             budgetStore.release(workId)
+        }
         }
     }
 }

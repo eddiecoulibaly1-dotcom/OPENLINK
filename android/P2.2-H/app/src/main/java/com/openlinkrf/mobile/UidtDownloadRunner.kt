@@ -20,6 +20,14 @@ class UidtDownloadRunner(context: Context) {
         val key = OpenLinkDownloadScheduler.downloadKey(url)
         val directory = File(appContext.filesDir, "openlink_downloads")
         val target = File(directory, "$key.bin")
+        val destinationLease = when (val attempt = DownloadDestinationLock.tryAcquire(target)) {
+            is DownloadDestinationLockAttempt.Acquired -> attempt.lease
+            DownloadDestinationLockAttempt.Busy ->
+                return UidtDownloadOutcome("à reprendre", "Une autre tâche OPENLINK utilise déjà cette destination; reprise différée.", true)
+            is DownloadDestinationLockAttempt.Failed ->
+                return UidtDownloadOutcome("échec", attempt.reason, false)
+        }
+        return destinationLease.use {
         val metadataPrefs = appContext.getSharedPreferences("openlink_download_metadata", Context.MODE_PRIVATE)
         val previous = HttpCacheValidators(metadataPrefs.getString("$key.etag", null), metadataPrefs.getString("$key.modified", null))
         val budgetStore = DailyDownloadBudgetStore(appContext)
@@ -107,6 +115,7 @@ class UidtDownloadRunner(context: Context) {
             }
         } finally {
             budgetStore.release(reservationId)
+        }
         }
     }
 }
