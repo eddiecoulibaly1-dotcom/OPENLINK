@@ -51,6 +51,8 @@ sources=(
   "app/src/main/java/com/openlinkrf/mobile/ProcessExitDiagnostics.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadRecoveryAdvisor.kt"
   "app/src/main/java/com/openlinkrf/mobile/JobSchedulerStopReasonFormatter.kt"
+  "app/src/main/java/com/openlinkrf/mobile/JobSchedulerPendingReasonFormatter.kt"
+  "app/src/main/java/com/openlinkrf/mobile/JobSchedulerPendingReasonReader.kt"
 )
 runners=(
   "NetworkScoreTestRunner"
@@ -79,6 +81,7 @@ runners=(
   "ProcessExitDiagnosticsTestRunner"
   "DownloadRecoveryAdvisorTestRunner"
   "JobSchedulerStopReasonFormatterTestRunner"
+  "JobSchedulerPendingReasonTestRunner"
 )
 
 resolved_sources=()
@@ -90,7 +93,13 @@ for runner in "${runners[@]}"; do
   resolved_runners+=("$(resolve_file "scripts/$runner.kt")")
 done
 
-kotlinc "$ROOT/scripts/android-stubs/androidx/work/WorkInfo.kt" "${resolved_sources[@]}" "${resolved_runners[@]}" \
+kotlinc \
+  "$ROOT/scripts/android-stubs/android/content/Context.kt" \
+  "$ROOT/scripts/android-stubs/android/net/ConnectivityManager.kt" \
+  "$ROOT/scripts/android-stubs/android/app/job/JobScheduler.kt" \
+  "$ROOT/scripts/android-stubs/android/os/Build.kt" \
+  "$ROOT/scripts/android-stubs/androidx/work/WorkInfo.kt" \
+  "${resolved_sources[@]}" "${resolved_runners[@]}" \
   -include-runtime -d "$TMP/all-model-tests.jar"
 for runner in "${runners[@]}"; do
   java -cp "$TMP/all-model-tests.jar" "com.openlinkrf.mobile.${runner}Kt"
