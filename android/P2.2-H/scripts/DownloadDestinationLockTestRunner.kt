@@ -2,6 +2,7 @@ package com.openlinkrf.mobile
 
 import java.io.File
 import java.nio.file.Files
+import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -10,9 +11,9 @@ private fun test(name: String, block: () -> Unit) {
     try {
         block()
         passed++
-        println("PASS: $name")
+        println("PASS: " + name)
     } catch (error: Throwable) {
-        System.err.println("FAIL: $name — \${error.message}")
+        System.err.println("FAIL: " + name + " — " + error.message)
         throw error
     }
 }
@@ -21,7 +22,18 @@ private fun lease(file: File): DownloadDestinationLock.Lease =
     (DownloadDestinationLock.tryAcquire(file) as? DownloadDestinationLockAttempt.Acquired)?.lease
         ?: error("Destination lock was not acquired")
 
-fun main() {
+fun main(args: Array<String>) {
+    if (args.firstOrNull() == "hold") {
+        val directory = File(args[1])
+        val target = File(directory, args[2])
+        val held = lease(target)
+        println("LOCKED")
+        System.out.flush()
+        readLine()
+        held.close()
+        return
+    }
+
     val root = Files.createTempDirectory("openlink-destination-lock-").toFile()
     try {
         test("same canonical destination is exclusive across threads") {
@@ -90,8 +102,56 @@ fun main() {
             lease(target).close()
             lease(target).close()
         }
+        test("OS lock file is retained and safely reused") {
+            val target = File(root, "persistent.bin")
+            val held = lease(target)
+            val lockDirectory = File(root, ".openlink-locks")
+            check(lockDirectory.isDirectory)
+            val digest = MessageDigest.getInstance("SHA-256")
+                .digest(target.canonicalPath.toByteArray(Charsets.UTF_8))
+                .joinToString("") { byte -> "%02x".format(byte) }
+            val lockFile = File(lockDirectory, digest + ".lck")
+            check(lockFile.isFile)
+            held.close()
+            check(lockFile.isFile) { "Lock inode must remain stable after release" }
+            lease(target).close()
+            check(lockFile.isFile)
+        }
+        test("symlinked lock directory is rejected fail-closed") {
+            val separate = Files.createTempDirectory("openlink-lock-outside-").toFile()
+            val isolated = Files.createTempDirectory("openlink-lock-symlink-").toFile()
+            try {
+                val link = File(isolated, ".openlink-locks")
+                Files.createSymbolicLink(link.toPath(), separate.toPath())
+                val result = DownloadDestinationLock.tryAcquire(File(isolated, "symlink-target.bin"))
+                check(result is DownloadDestinationLockAttempt.Failed)
+            } finally {
+                isolated.deleteRecursively()
+                separate.deleteRecursively()
+            }
+        }
+        test("a different process cannot lock the same destination; process death releases it") {
+            val target = File(root, "cross-process.bin")
+            val java = File(System.getProperty("java.home"), "bin/java").absolutePath
+            val process = ProcessBuilder(
+                java, "-cp", System.getProperty("java.class.path"),
+                "com.openlinkrf.mobile.DownloadDestinationLockTestRunnerKt",
+                "hold", root.absolutePath, target.name
+            ).redirectErrorStream(true).start()
+            val reader = process.inputStream.bufferedReader()
+            try {
+                val marker = reader.readLine()
+                check(marker == "LOCKED") { "Child process failed to acquire OS lock: " + marker }
+                check(DownloadDestinationLock.tryAcquire(target) === DownloadDestinationLockAttempt.Busy)
+            } finally {
+                process.destroyForcibly()
+                check(process.waitFor(5, TimeUnit.SECONDS)) { "Child process did not terminate" }
+                reader.close()
+            }
+            lease(target).close()
+        }
     } finally {
         root.deleteRecursively()
     }
-    println("DownloadDestinationLockTestRunner: $passed/7 PASS")
+    println("DownloadDestinationLockTestRunner: " + passed + "/10 PASS")
 }
