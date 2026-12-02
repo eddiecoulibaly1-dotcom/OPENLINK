@@ -93,6 +93,7 @@ class OpenLinkDownloadWorker(context: Context, parameters: WorkerParameters) : W
                 batteryLow = battery in 0..15,
                 storageLow = storage.availableBytes < 100L * 1024 * 1024,
                 wifiOnly = !allowMetered,
+                proxyConfigured = network?.let { cm.getLinkProperties(it)?.httpProxy != null } ?: false,
                 allowMetered = allowMetered,
                 expectedBytes = expectedBytes,
                 maxItemBytes = expectedBytes

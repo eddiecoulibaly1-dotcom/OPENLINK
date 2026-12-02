@@ -78,3 +78,12 @@ Implemented a real Android 14+ JobScheduler User-Initiated Data Transfer path fo
 - Extended the isolated model-CI Android Network stub with getAllByName() and socketFactory, and the OkHttp stub with Builder.socketFactory().
 - This changes only the CI compile stubs; production uses the Android Network API from the Android SDK.
 - App version bumped to 0.5.0-alpha.6 (versionCode 10).
+
+
+## Batch 26 — WorkManager proxy parity and pinned-client test stubs
+
+- WorkManager policy snapshots now inspect LinkProperties.httpProxy on the active default Network and reject a configured proxy before direct transport, matching the UIDT fail-closed rule.
+- The isolated OkHttp adapter test script now includes the Android Network stub; the dedicated test OkHttp stub exposes Builder.socketFactory().
+- The ConnectivityManager stub now exposes LinkProperties.httpProxy for Worker compilation.
+- verify_source.sh checks these invariants.
+- App version bumped to 0.5.0-alpha.7 (versionCode 11).

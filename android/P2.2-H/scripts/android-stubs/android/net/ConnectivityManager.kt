@@ -17,10 +17,13 @@ class NetworkCapabilities {
         const val TRANSPORT_CELLULAR = 0
     }
 }
+class LinkProperties { val httpProxy: Any? = null }
+
 class ConnectivityManager {
     val activeNetwork: Network? = null
     val restrictBackgroundStatus: Int = RESTRICT_BACKGROUND_STATUS_DISABLED
     fun getNetworkCapabilities(network: Network): NetworkCapabilities? = null
+    fun getLinkProperties(network: Network): LinkProperties? = null
     companion object {
         const val RESTRICT_BACKGROUND_STATUS_DISABLED = 1
         const val RESTRICT_BACKGROUND_STATUS_ENABLED = 3

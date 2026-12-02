@@ -3,7 +3,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-kotlinc "$ROOT/scripts/test-stubs/okhttp3/Http.kt" \
+kotlinc "$ROOT/scripts/android-stubs/android/net/ConnectivityManager.kt" \
+  "$ROOT/scripts/test-stubs/okhttp3/Http.kt" \
   "$ROOT/app/src/main/java/com/openlinkrf/mobile/DownloadPolicy.kt" \
   "$ROOT/app/src/main/java/com/openlinkrf/mobile/CidrRange.kt" \
   "$ROOT/app/src/main/java/com/openlinkrf/mobile/IanaSpecialRanges.kt" \

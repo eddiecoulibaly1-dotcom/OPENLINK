@@ -6,6 +6,7 @@ import java.net.InetAddress
 import java.net.Proxy
 import java.net.ProxySelector
 import java.net.SocketAddress
+import javax.net.SocketFactory
 import java.net.URI
 import java.util.concurrent.TimeUnit
 
@@ -50,6 +51,7 @@ class OkHttpClient(val dns: Dns?, val proxySelector: ProxySelector?) {
     fun newCall(request: Request) = Call(this, request)
     class Builder(private var dns: Dns? = null, private var selector: ProxySelector? = null) {
         fun dns(value: Dns) = apply { dns = value }
+        fun socketFactory(factory: SocketFactory) = this
         fun followRedirects(value: Boolean) = this
         fun proxy(proxy: Proxy) = this
         fun proxySelector(value: ProxySelector) = apply { selector = value }

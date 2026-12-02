@@ -11,8 +11,8 @@ android {
         applicationId = "com.openlinkrf.mobile"
         minSdk = 29
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.5.0-alpha.6"
+        versionCode = 11
+        versionName = "0.5.0-alpha.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

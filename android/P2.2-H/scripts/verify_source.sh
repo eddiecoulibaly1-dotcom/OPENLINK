@@ -57,6 +57,9 @@ grep -Fq 'val jobNetwork = params.network' app/src/main/java/com/openlinkrf/mobi
 grep -Fq 'boundNetwork?.socketFactory' app/src/main/java/com/openlinkrf/mobile/OkHttpPinnedDownloadHttpClient.kt
 grep -Fq 'boundNetwork?.getAllByName' app/src/main/java/com/openlinkrf/mobile/OkHttpPinnedDownloadHttpClient.kt
 grep -Fq 'setRequiredNetwork(networkRequest)' app/src/main/java/com/openlinkrf/mobile/UidtDownloadScheduler.kt
+grep -Fq 'proxyConfigured = network?.let' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
+grep -Fq 'android-stubs/android/net/ConnectivityManager.kt' scripts/run_okhttp_pinned_client_tests.sh
+grep -Fq 'fun socketFactory(factory: SocketFactory)' scripts/test-stubs/okhttp3/Http.kt
 
 while IFS= read -r -d '' script; do
   bash -n "$script"
