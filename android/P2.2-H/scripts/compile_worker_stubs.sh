@@ -5,6 +5,8 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 kotlinc -language-version 2.0 \
   "$ROOT/scripts/android-stubs/android/content/Context.kt" \
+  "$ROOT/scripts/android-stubs/android/app/job/JobScheduler.kt" \
+  "$ROOT/scripts/android-stubs/android/os/Build.kt" \
   "$ROOT/scripts/android-stubs/android/net/ConnectivityManager.kt" \
   "$ROOT/scripts/android-stubs/android/os/Android.kt" \
   "$ROOT/scripts/android-stubs/androidx/work/Work.kt" \
@@ -28,6 +30,8 @@ kotlinc -language-version 2.0 \
   "$ROOT/app/src/main/java/com/openlinkrf/mobile/DailyDownloadBudgetLedger.kt" \
   "$ROOT/app/src/main/java/com/openlinkrf/mobile/DailyDownloadBudgetStore.kt" \
   "$ROOT/app/src/main/java/com/openlinkrf/mobile/WorkStopReasonFormatter.kt" \
+  "$ROOT/app/src/main/java/com/openlinkrf/mobile/JobSchedulerPendingReasonFormatter.kt" \
+  "$ROOT/app/src/main/java/com/openlinkrf/mobile/JobSchedulerPendingReasonReader.kt" \
   "$ROOT/app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt" \
   -nowarn -d "$TMP/worker-stub-compile.jar"
 echo "PASS: WorkManager worker and pinned OkHttp adapter compile against minimal API stubs (not an Android SDK build)"
