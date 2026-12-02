@@ -24,8 +24,8 @@ import java.util.concurrent.TimeUnit
  * in DownloadEngine, where every new host is checked before the next request.
  */
 class OkHttpPinnedDownloadHttpClient(
-    private val boundNetwork: Network? = null,
-    strictResolver: StrictPublicHostResolver? = null
+    strictResolver: StrictPublicHostResolver? = null,
+    private val boundNetwork: Network? = null
 ) : DownloadHttpClient {
     private val effectiveResolver = strictResolver ?: StrictPublicHostResolver(
         RawHostResolver { host ->

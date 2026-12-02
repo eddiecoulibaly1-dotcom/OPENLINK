@@ -87,3 +87,9 @@ Implemented a real Android 14+ JobScheduler User-Initiated Data Transfer path fo
 - The ConnectivityManager stub now exposes LinkProperties.httpProxy for Worker compilation.
 - verify_source.sh checks these invariants.
 - App version bumped to 0.5.0-alpha.7 (versionCode 11).
+
+
+## Batch 27 — Preserve pinned-client constructor compatibility
+
+- Restored the original first positional constructor argument (StrictPublicHostResolver) and added the optional bound Android Network as the second parameter. Existing WorkManager and adapter-test call sites remain source-compatible; UIDT continues to use named boundNetwork/strictResolver arguments.
+- App version bumped to 0.5.0-alpha.8 (versionCode 12).
