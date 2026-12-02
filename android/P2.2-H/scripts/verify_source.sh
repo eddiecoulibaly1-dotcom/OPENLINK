@@ -97,6 +97,7 @@ grep -Fq 'StatFs(directory.absolutePath).availableBytes' app/src/main/java/com/o
 grep -Fq 'disk preflight models old target plus only the remaining partial payload' scripts/DownloadCacheCoordinatorTestRunner.kt
 grep -Fq 'diskPreflightCountsOldTargetAndOnlyRemainingPartialBytes' app/src/test/java/com/openlinkrf/mobile/DownloadCacheCoordinatorTest.kt
 grep -Fq 'DownloadCacheCoordinator.kt' scripts/compile_worker_stubs.sh
+grep -Fq 'DailyDownloadBudgetLedger.kt' scripts/compile_worker_stubs.sh
 grep -Fq 'DownloadDestinationLockTestRunner' scripts/run_all_model_tests.sh
 grep -Fq 'androidx.work:work-runtime-ktx:2.12.0' app/build.gradle.kts
 grep -Fq 'com.squareup.okhttp3:okhttp:4.12.0' app/build.gradle.kts
