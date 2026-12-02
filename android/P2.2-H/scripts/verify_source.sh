@@ -46,6 +46,10 @@ required=(
   "app/src/test/java/com/openlinkrf/mobile/WorkStopReasonFormatterTest.kt"
   "scripts/WorkStopReasonFormatterTestRunner.kt"
   "app/src/main/java/com/openlinkrf/mobile/ProcessExitDiagnostics.kt"
+  "app/src/main/java/com/openlinkrf/mobile/DownloadRecoveryAdvisor.kt"
+  "app/src/test/java/com/openlinkrf/mobile/DownloadRecoveryAdvisorTest.kt"
+  "scripts/DownloadRecoveryAdvisorTestRunner.kt"
+  "scripts/run_download_recovery_tests.sh"
   "app/src/main/java/com/openlinkrf/mobile/ApplicationExitInfoReader.kt"
   "app/src/test/java/com/openlinkrf/mobile/ProcessExitDiagnosticsTest.kt"
   "scripts/ProcessExitDiagnosticsTestRunner.kt"
@@ -83,6 +87,10 @@ grep -Fq 'registerDefaultNetworkCallback' app/src/main/java/com/openlinkrf/mobil
 grep -Fq 'getHistoricalProcessExitReasons' app/src/main/java/com/openlinkrf/mobile/ApplicationExitInfoReader.kt
 grep -Fq 'ProcessExitDiagnostics.normalize' app/src/main/java/com/openlinkrf/mobile/ApplicationExitInfoReader.kt
 grep -Fq 'ApplicationExitInfoReader.read' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
+grep -Fq 'DownloadRecoveryAdvisor.decide' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
+grep -Fq 'DownloadResumeStore.load(target, rawUrl, maximumBytes)' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
+grep -Fq 'scheduleConfirmedTransfer(pendingTransfer)' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
+grep -Fq 'DownloadRecoveryAdvisorTestRunner' scripts/run_all_model_tests.sh
 grep -Fq 'ProcessExitDiagnostics.label' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
 if grep -Eq 'getTraceInputStream|getProcessStateSummary' app/src/main/java/com/openlinkrf/mobile/ApplicationExitInfoReader.kt; then
   echo "::error::Process-exit diagnostics must not read traces or process-state payloads."
