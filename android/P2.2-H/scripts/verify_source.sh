@@ -18,8 +18,11 @@ required=(
   "app/src/main/java/com/openlinkrf/mobile/OkHttpPinnedDownloadHttpClient.kt"
   "app/src/main/java/com/openlinkrf/mobile/UidtDownloadScheduler.kt"
   "app/src/main/java/com/openlinkrf/mobile/UidtJobStartPolicy.kt"
+  "app/src/main/java/com/openlinkrf/mobile/UidtScheduleConflictPolicy.kt"
   "app/src/test/java/com/openlinkrf/mobile/UidtJobStartPolicyTest.kt"
+  "app/src/test/java/com/openlinkrf/mobile/UidtScheduleConflictPolicyTest.kt"
   "scripts/UidtJobStartPolicyTestRunner.kt"
+  "scripts/UidtScheduleConflictPolicyTestRunner.kt"
   "app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt"
   "app/src/main/java/com/openlinkrf/mobile/OpenLinkUidtDownloadJobService.kt"
   "app/src/main/java/com/openlinkrf/mobile/OpenLinkUidtStopReceiver.kt"
@@ -58,6 +61,16 @@ grep -Fq 'android.permission.POST_NOTIFICATIONS' "$manifest"
 grep -Fq 'OpenLinkUidtStopReceiver' "$manifest"
 grep -Fq 'val jobNetwork = params.network' app/src/main/java/com/openlinkrf/mobile/OpenLinkUidtDownloadJobService.kt
 grep -Fq 'UidtJobStartPolicy.decide' app/src/main/java/com/openlinkrf/mobile/OpenLinkUidtDownloadJobService.kt
+uidt_scheduler="app/src/main/java/com/openlinkrf/mobile/UidtDownloadScheduler.kt"
+grep -Fq 'UidtScheduleConflictPolicy.decide' "$uidt_scheduler"
+grep -Fq 'allPendingJobs' "$uidt_scheduler"
+grep -Fq 'fallbackAllowed' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
+conflict_line="$(grep -nF 'UidtScheduleConflictPolicy.decide' "$uidt_scheduler" | head -n1 | cut -d: -f1)"
+schedule_line="$(grep -nF 'jobScheduler.schedule(info)' "$uidt_scheduler" | head -n1 | cut -d: -f1)"
+if [[ -z "$conflict_line" || -z "$schedule_line" ]] || (( conflict_line >= schedule_line )); then
+  echo "::error::UIDT duplicate/conflict inspection must precede JobScheduler.schedule()."
+  exit 1
+fi
 job_service="app/src/main/java/com/openlinkrf/mobile/OpenLinkUidtDownloadJobService.kt"
 network_line="$(grep -nF 'val jobNetwork = params.network' "$job_service" | head -n1 | cut -d: -f1)"
 decision_line="$(grep -nF 'UidtJobStartPolicy.decide' "$job_service" | head -n1 | cut -d: -f1)"
