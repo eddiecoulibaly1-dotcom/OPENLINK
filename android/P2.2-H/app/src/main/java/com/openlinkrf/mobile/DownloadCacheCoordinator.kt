@@ -2,9 +2,8 @@ package com.openlinkrf.mobile
 
 import java.io.File
 import java.nio.file.Files
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.locks.ReentrantLock
-import kotlin.concurrent.withLock
 
 sealed class DownloadCacheReservationAttempt {
     data class Acquired(val lease: DownloadCacheCoordinator.Lease) : DownloadCacheReservationAttempt()
@@ -16,108 +15,203 @@ sealed class DownloadCacheCommitResult {
     data class Rejected(val reason: String, val retryable: Boolean = false) : DownloadCacheCommitResult()
 }
 
-/** Process-wide logical-cache and transient-disk ledger shared by WorkManager and UIDT. */
+/** Durable aggregate-cache and transient-disk ledger shared across WorkManager/UIDT processes. */
 object DownloadCacheCoordinator {
-    private data class Reservation(
-        val key: String, val directoryPath: String, val targetPath: String,
-        val maximumBytes: Long, val initialBytes: Long, val initialLastModified: Long, val token: Any
-    )
     private data class PendingTotals(
-        val additionalBytes: Long, val additionalCount: Int,
-        val protectedTargets: Set<String>, val remainingDiskBytes: Long
+        val additionalBytes: Long,
+        val additionalCount: Int,
+        val protectedTargets: Set<String>,
+        val remainingDiskBytes: Long
     )
-    private val lock = ReentrantLock()
-    private val reservations = LinkedHashMap<String, Reservation>()
 
     fun tryReserve(
         directory: File,
         target: File,
         maximumBytes: Long,
         availableBytes: Long = directory.usableSpace
-    ): DownloadCacheReservationAttempt = lock.withLock {
-        if (maximumBytes !in 1..DownloadCacheQuota.MAX_ITEM_BYTES) return@withLock DownloadCacheReservationAttempt.Rejected("Plafond de réservation cache invalide.")
-        val directoryPath = canonicalPath(directory) ?: return@withLock DownloadCacheReservationAttempt.Rejected("Dossier cache non canonicalisable.")
-        val targetPath = canonicalPath(target) ?: return@withLock DownloadCacheReservationAttempt.Rejected("Destination cache non canonicalisable.")
-        if (!directory.isDirectory || !directory.canRead()) return@withLock DownloadCacheReservationAttempt.Rejected("Dossier cache absent ou illisible.")
-        if (target.extension != "bin" || File(targetPath).parentFile?.let(::canonicalPath) != directoryPath) return@withLock DownloadCacheReservationAttempt.Rejected("Destination hors du dossier cache autorisé.")
+    ): DownloadCacheReservationAttempt {
+        if (maximumBytes !in 1..DownloadCacheQuota.MAX_ITEM_BYTES) {
+            return DownloadCacheReservationAttempt.Rejected("Plafond de réservation cache invalide.")
+        }
+        if (Files.isSymbolicLink(directory.toPath()) || Files.isSymbolicLink(target.toPath())) {
+            return DownloadCacheReservationAttempt.Rejected("Dossier ou destination cache symbolique refusé.")
+        }
+        val directoryPath = canonicalPath(directory)
+            ?: return DownloadCacheReservationAttempt.Rejected("Dossier cache non canonicalisable.")
+        val targetPath = canonicalPath(target)
+            ?: return DownloadCacheReservationAttempt.Rejected("Destination cache non canonicalisable.")
+        if (!directory.isDirectory || !directory.canRead() || !directory.canWrite()) {
+            return DownloadCacheReservationAttempt.Rejected("Dossier cache absent, illisible ou non inscriptible.")
+        }
+        if (target.extension != "bin" || File(targetPath).parentFile?.let(::canonicalPath) != directoryPath) {
+            return DownloadCacheReservationAttempt.Rejected("Destination hors du dossier cache autorisé.")
+        }
         val key = "$directoryPath\u0000$targetPath"
-        if (reservations.containsKey(key)) return@withLock DownloadCacheReservationAttempt.Busy
-        val files = directory.listFiles()?.toList() ?: return@withLock DownloadCacheReservationAttempt.Rejected("Impossible de lire le contenu du cache.")
-        val existing = files.firstOrNull { it.extension == "bin" && isSafePayload(it, directoryPath) && canonicalPath(it) == targetPath }
-        val initialBytes = existing?.let { safePayloadLength(it, directoryPath) } ?: 0L
-        val initialLastModified = existing?.lastModified() ?: 0L
-        val partialBytes = safePayloadLength(DownloadResumeStore.partialFileFor(target), directoryPath)
-        val totals = pendingTotals(directoryPath, null)
-        val cachePlan = DownloadCacheQuota.plan(files, target, maximumBytes, totals.additionalBytes, totals.additionalCount, totals.protectedTargets)
-        if (!cachePlan.allowed) return@withLock DownloadCacheReservationAttempt.Rejected("Quota cache insuffisant après prise en compte des transferts déjà réservés.")
-        val diskPlan = DownloadDiskSpacePolicy.plan(
-            availableBytes = availableBytes,
+        val initialFiles = directory.listFiles()?.toList()
+            ?: return DownloadCacheReservationAttempt.Rejected("Impossible de lire le contenu du cache.")
+        val initialTarget = initialFiles.firstOrNull {
+            it.extension == "bin" && isSafePayload(it, directoryPath) && canonicalPath(it) == targetPath
+        }
+        val initialBytes = initialTarget?.let { safePayloadLength(it, directoryPath) } ?: 0L
+        val initialLastModified = initialTarget?.lastModified() ?: 0L
+        val reservation = PersistedCacheReservation(
+            id = UUID.randomUUID().toString(),
+            key = key,
+            directoryPath = directoryPath,
+            targetPath = targetPath,
             maximumBytes = maximumBytes,
-            existingTargetBytes = initialBytes,
-            persistedPartialBytes = partialBytes,
-            otherReservedRemainingBytes = totals.remainingDiskBytes
+            initialBytes = initialBytes,
+            initialLastModified = initialLastModified,
+            createdAtMillis = System.currentTimeMillis().coerceAtLeast(1L)
         )
-        if (!diskPlan.allowed) return@withLock DownloadCacheReservationAttempt.Rejected(diskPlan.reason)
-        val token = Any()
-        reservations[key] = Reservation(key, directoryPath, targetPath, maximumBytes, initialBytes, initialLastModified, token)
-        DownloadCacheReservationAttempt.Acquired(Lease(key, token))
+        val ledger = ledgerFor(directoryPath)
+        return when (val result = ledger.reserve(reservation) { active ->
+            if (Files.isSymbolicLink(target.toPath())) return@reserve "La destination cache est devenue un lien symbolique."
+            val files = directory.listFiles()?.toList()
+                ?: return@reserve "Impossible de relire le contenu du cache."
+            val currentTarget = files.firstOrNull {
+                it.extension == "bin" && isSafePayload(it, directoryPath) && canonicalPath(it) == targetPath
+            }
+            val currentBytes = currentTarget?.let { safePayloadLength(it, directoryPath) } ?: 0L
+            val currentModified = currentTarget?.lastModified() ?: 0L
+            if (currentBytes != initialBytes || currentModified != initialLastModified) {
+                return@reserve "La destination cache a changé pendant la réservation; réessayez."
+            }
+            val partialBytes = safePayloadLength(DownloadResumeStore.partialFileFor(target), directoryPath)
+            val totals = pendingTotals(directoryPath, active, null)
+            val cachePlan = DownloadCacheQuota.plan(
+                files, target, maximumBytes, totals.additionalBytes, totals.additionalCount, totals.protectedTargets
+            )
+            if (!cachePlan.allowed) {
+                "Quota cache insuffisant après prise en compte des réservations actives."
+            } else {
+                val diskPlan = DownloadDiskSpacePolicy.plan(
+                    availableBytes = availableBytes,
+                    maximumBytes = maximumBytes,
+                    existingTargetBytes = initialBytes,
+                    persistedPartialBytes = partialBytes,
+                    otherReservedRemainingBytes = totals.remainingDiskBytes
+                )
+                if (diskPlan.allowed) null else diskPlan.reason
+            }
+        }) {
+            is CacheReservationAcquireResult.Acquired -> DownloadCacheReservationAttempt.Acquired(
+                Lease(ledger, result.handle, reservation)
+            )
+            CacheReservationAcquireResult.Busy -> DownloadCacheReservationAttempt.Busy
+            is CacheReservationAcquireResult.Rejected -> DownloadCacheReservationAttempt.Rejected(result.reason)
+        }
     }
 
-    class Lease internal constructor(internal val key: String, internal val token: Any) : AutoCloseable {
+    class Lease internal constructor(
+        private val ledger: DownloadCacheReservationLedger,
+        internal val handle: CacheReservationHandle,
+        internal val reservation: PersistedCacheReservation
+    ) : AutoCloseable {
         private val closed = AtomicBoolean(false)
+
         fun commit(actualBytes: Long, onEvict: (File) -> Unit = {}): DownloadCacheCommitResult {
             if (closed.get()) return DownloadCacheCommitResult.Rejected("Réservation cache déjà fermée.")
             return commitReservation(this, actualBytes, onEvict)
         }
-        internal fun markCommitted() { closed.set(true) }
-        internal fun isClosed() = closed.get()
-        override fun close() { if (closed.compareAndSet(false, true)) release(this) }
-    }
 
-    private fun commitReservation(lease: Lease, actualBytes: Long, onEvict: (File) -> Unit): DownloadCacheCommitResult = lock.withLock {
-        val r = reservations[lease.key] ?: return@withLock DownloadCacheCommitResult.Rejected("Réservation cache expirée.")
-        if (r.token !== lease.token || lease.isClosed()) return@withLock DownloadCacheCommitResult.Rejected("Réservation cache non propriétaire.")
-        if (actualBytes !in 1..r.maximumBytes) return@withLock DownloadCacheCommitResult.Rejected("Taille finale hors du plafond réservé.")
-        val directory = File(r.directoryPath)
-        val target = File(r.targetPath)
-        val files = directory.listFiles()?.toList() ?: return@withLock DownloadCacheCommitResult.Rejected("Impossible de relire le cache avant validation.", true)
-        val totals = pendingTotals(r.directoryPath, r.key)
-        val plan = DownloadCacheQuota.plan(files, target, actualBytes, totals.additionalBytes, totals.additionalCount, totals.protectedTargets)
-        if (!plan.allowed) return@withLock DownloadCacheCommitResult.Rejected("Le quota cache a changé pendant le transfert; validation différée.")
-        val evicted = mutableListOf<File>()
-        for (victim in plan.evictFiles) {
-            if (victim.exists() && !victim.delete()) return@withLock DownloadCacheCommitResult.Rejected("Impossible d'évincer un ancien fichier du cache.", true)
-            try { onEvict(victim) } catch (_: Exception) { return@withLock DownloadCacheCommitResult.Rejected("Nettoyage des métadonnées d'éviction impossible.", true) }
-            evicted += victim
+        internal fun markCommitted() {
+            if (closed.compareAndSet(false, true)) handle.close()
         }
-        reservations.remove(r.key)
-        lease.markCommitted()
-        DownloadCacheCommitResult.Committed(evicted)
+
+        internal fun isClosed() = closed.get()
+
+        override fun close() {
+            if (closed.compareAndSet(false, true)) ledger.release(handle)
+        }
     }
 
-    private fun pendingTotals(directoryPath: String, excludedKey: String?): PendingTotals {
+    private fun commitReservation(
+        lease: Lease,
+        actualBytes: Long,
+        onEvict: (File) -> Unit
+    ): DownloadCacheCommitResult {
+        val result = leaseLedger(lease).update { active ->
+            val current = active.firstOrNull { it.id == lease.reservation.id }
+                ?: return@update active to DownloadCacheCommitResult.Rejected("Réservation cache absente ou expirée.")
+            if (lease.isClosed()) {
+                return@update active to DownloadCacheCommitResult.Rejected("Réservation cache déjà fermée.")
+            }
+            if (actualBytes !in 1..current.maximumBytes) {
+                return@update active to DownloadCacheCommitResult.Rejected("Taille finale hors du plafond réservé.")
+            }
+            val directory = File(current.directoryPath)
+            val target = File(current.targetPath)
+            val files = directory.listFiles()?.toList()
+                ?: return@update active to DownloadCacheCommitResult.Rejected("Impossible de relire le cache avant validation.", true)
+            val totals = pendingTotals(current.directoryPath, active, current.id)
+            val plan = DownloadCacheQuota.plan(
+                files, target, actualBytes, totals.additionalBytes, totals.additionalCount, totals.protectedTargets
+            )
+            if (!plan.allowed) {
+                return@update active to DownloadCacheCommitResult.Rejected("Le quota cache a changé pendant le transfert; validation différée.")
+            }
+            val evicted = mutableListOf<File>()
+            for (victim in plan.evictFiles) {
+                if (victim.exists() && !victim.delete()) {
+                    return@update active to DownloadCacheCommitResult.Rejected("Impossible d'évincer un ancien fichier du cache.", true)
+                }
+                try {
+                    onEvict(victim)
+                } catch (_: Exception) {
+                    return@update active to DownloadCacheCommitResult.Rejected("Nettoyage des métadonnées d'éviction impossible.", true)
+                }
+                evicted += victim
+            }
+            active.filterNot { it.id == current.id } to DownloadCacheCommitResult.Committed(evicted)
+        }
+        val commitResult = result.getOrElse {
+            return DownloadCacheCommitResult.Rejected(it.message ?: "Registre cache inaccessible; validation différée.", true)
+        }
+        if (commitResult is DownloadCacheCommitResult.Committed) lease.markCommitted()
+        return commitResult
+    }
+
+    private fun leaseLedger(lease: Lease): DownloadCacheReservationLedger =
+        DownloadCacheReservationLedger(File(lease.reservation.directoryPath, LEDGER_DIRECTORY))
+
+    private fun ledgerFor(directoryPath: String): DownloadCacheReservationLedger =
+        DownloadCacheReservationLedger(File(directoryPath, LEDGER_DIRECTORY))
+
+    private fun pendingTotals(
+        directoryPath: String,
+        reservations: List<PersistedCacheReservation>,
+        excludedId: String?
+    ): PendingTotals {
         var bytes = 0L
         var count = 0
         var remainingDiskBytes = 0L
         val protected = linkedSetOf<String>()
-        reservations.values.forEach { r ->
-            if (r.directoryPath != directoryPath || r.key == excludedKey) return@forEach
-            protected += r.targetPath
-            val current = File(r.targetPath)
-            val exists = isSafePayload(current, r.directoryPath)
-            val currentBytes = if (exists) safePayloadLength(current, r.directoryPath) else 0L
+        reservations.forEach { reservation ->
+            if (reservation.directoryPath != directoryPath || reservation.id == excludedId) return@forEach
+            protected += reservation.targetPath
+            val current = File(reservation.targetPath)
+            val exists = isSafePayload(current, reservation.directoryPath)
+            val currentBytes = if (exists) safePayloadLength(current, reservation.directoryPath) else 0L
             val modified = if (exists) current.lastModified() else 0L
-            val replaced = exists && (r.initialBytes == 0L || currentBytes != r.initialBytes || modified != r.initialLastModified)
-            val baseline = when { replaced -> currentBytes; exists -> r.initialBytes; else -> 0L }
-            // A larger old target must not create negative growth that offsets another reservation.
-            bytes = saturatedAdd(bytes, (r.maximumBytes - baseline).coerceAtLeast(0L))
+            val replaced = exists && (
+                reservation.initialBytes == 0L ||
+                    currentBytes != reservation.initialBytes ||
+                    modified != reservation.initialLastModified
+                )
+            val baseline = when {
+                replaced -> currentBytes
+                exists -> reservation.initialBytes
+                else -> 0L
+            }
+            bytes = saturatedAdd(bytes, (reservation.maximumBytes - baseline).coerceAtLeast(0L))
             if (!exists) count += 1
 
             val partial = DownloadResumeStore.partialFileFor(current)
-            val partialBytes = safePayloadLength(partial, r.directoryPath)
+            val partialBytes = safePayloadLength(partial, reservation.directoryPath)
             val targetBytesAlreadyWritten = if (replaced) currentBytes else 0L
-            val consumed = maxOf(partialBytes, targetBytesAlreadyWritten).coerceAtMost(r.maximumBytes)
-            remainingDiskBytes = saturatedAdd(remainingDiskBytes, r.maximumBytes - consumed)
+            val consumed = maxOf(partialBytes, targetBytesAlreadyWritten).coerceAtMost(reservation.maximumBytes)
+            remainingDiskBytes = saturatedAdd(remainingDiskBytes, reservation.maximumBytes - consumed)
         }
         return PendingTotals(bytes, count, protected, remainingDiskBytes)
     }
@@ -127,15 +221,19 @@ object DownloadCacheCoordinator {
         val path = canonicalPath(file) ?: return false
         return File(path).parent == directoryPath
     }
+
     private fun safePayloadLength(file: File, directoryPath: String): Long =
         if (isSafePayload(file, directoryPath)) file.length().coerceAtLeast(0L) else 0L
-    private fun release(lease: Lease) = lock.withLock {
-        if (reservations[lease.key]?.token === lease.token) reservations.remove(lease.key)
-    }
+
     private fun canonicalPath(file: File): String? = runCatching { file.canonicalPath }.getOrNull()
-    private fun saturatedAdd(a: Long, b: Long): Long = try { Math.addExact(a, b) } catch (_: ArithmeticException) {
+
+    private fun saturatedAdd(a: Long, b: Long): Long = try {
+        Math.addExact(a, b)
+    } catch (_: ArithmeticException) {
         if (b >= 0L) Long.MAX_VALUE else Long.MIN_VALUE
     }
+
+    private const val LEDGER_DIRECTORY = ".openlink-cache-ledger"
 }
 
 /** Preflight model for transient disk use while an old target and a resumable replacement coexist. */
@@ -161,11 +259,9 @@ object DownloadDiskSpacePolicy {
                 targetBytesAlreadyWritten, 0L, otherReservedRemainingBytes, safetyMarginBytes,
                 Long.MAX_VALUE, 0L, "Paramètres d'espace disque invalides; réservation refusée.")
         }
-        // The prefix or materialized replacement has already consumed blocks; use max, never sum.
         val consumed = maxOf(persistedPartialBytes, targetBytesAlreadyWritten).coerceAtMost(maximumBytes)
         val remaining = (maximumBytes - consumed).coerceAtLeast(0L)
         val required = saturatedAdd(saturatedAdd(remaining, otherReservedRemainingBytes), safetyMarginBytes)
-        // Peak overlap = old target + one full incoming representation (prefix + remainder).
         val peak = saturatedAdd(existingTargetBytes, maximumBytes)
         val allowed = availableBytes >= required
         return DownloadDiskSpacePlan(allowed, availableBytes, existingTargetBytes, persistedPartialBytes,
