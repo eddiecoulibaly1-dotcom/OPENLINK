@@ -441,3 +441,20 @@ See \`android/P2.2-H/docs/UIDT_BATCH_30.md\`.
 - `main` remains unchanged; PR #5 remains open/draft/unmerged. No production, release, signing or secrets changes.
 
 See `android/P2.2-H/docs/UIDT_BATCH_33.md`.
+
+
+## Run 31 — Batch 33 CI and APK independently verified (2026-12-02 UTC)
+
+- Batch33 code commit: `3e546dbda7eceab6bea803d117b135c54bfa1b82`.
+- P2.2-H Android workflow Run `46818721096`: **SUCCESS**. JDK17, Android SDK35, Build Tools35.0.0, Gradle8.9, source/safety verification, `testDebugUnitTest`, `assembleDebug`, SHA-256 and artifact upload all passed. The Android log records `BUILD SUCCESSFUL in 1m 35s`.
+- Model/adapters workflow Run `46818721205`: **SUCCESS**. Combined model/policy suite, persistent stores, pinned HTTP adapter, and WorkManager/transport stub compilation all passed; 300 PASS lines, zero FAIL lines. The new `DownloadCacheCoordinatorTestRunner` records **9/9 PASS**.
+- Artifact ID `15574468260`, name `OPENLINK-P2.2-H-debug-apk`, artifact ZIP SHA-256 `d3e66bcd6524ce70b7a6a6afcec509eb3081649697e3bbfe9048d0b0408095f5`, expiry 2026-12-16 05:41:37 UTC.
+- Downloaded artifact ZIP and extracted APK independently. APK size 9,261,616 bytes; embedded and independently calculated SHA-256 `39f0bc43e10f97c958fb028acde04a089670fec388cff90ce29fe85019525e6c`; APK ZIP integrity passed. This is `0.5.0-alpha.11`, versionCode 15.
+- Fresh post-commit recursive tree census: 212 entries, 157 blobs, 113 blobs under `android/P2.2-H/` (tree not truncated). The 113 P2.2-H blobs include code, tests, scripts, configuration and reports; they are **not** proof that the separate 113-file ProxySafe source archive has been imported. Its exact path/hash reconciliation remains incomplete because the original ZIP is unavailable.
+- `main` remains `f20f7f3a2fbcee7e21fd0b302c34547e372a8669`; PR #5 and PR #4 remain open/draft/unmerged. No production, release, signing or secrets changes.
+- No ADB or physical device: installation, Android 14/16 UIDT runtime, Task Manager stop/retry, notifications, captive portal and live Wi-Fi/mobile acceptance remain untested.
+
+Official Android references checked this cycle:
+- ExistingWorkPolicy conflict semantics: https://developer.android.com/reference/androidx/work/ExistingWorkPolicy
+- User-initiated data transfer jobs and stop/retry requirements: https://developer.android.com/develop/background-work/background-tasks/uidt
+- Android 16 job resource limits: https://developer.android.com/about/versions/16/behavior-changes-all
