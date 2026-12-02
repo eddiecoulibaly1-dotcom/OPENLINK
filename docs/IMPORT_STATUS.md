@@ -803,3 +803,14 @@ Rapport : https://github.com/eddiecoulibaly1-dotcom/OPENLINK/blob/import/full-p2
 - Comparaison de branche avant cette mise à jour documentaire : `import/full-p2-2-h` 351 commits en avance / 2 en retard sur `main` ; `main` reste `f20f7f3a2fbcee7e21fd0b302c34547e372a8669`. PR #2/#4/#5 ouvertes, brouillon, non fusionnées ; PR #6 fermée sans fusion ; Issue #3 ouverte.
 - Archive ProxySafe exacte (113 fichiers, SHA-256 `87eafc420846308fadc11e1aa26c6a80f3ca60f13b1552948ecebcfc49de2f6a`) toujours introuvable. Aucun essai matériel Android 14/16, aucune fusion, aucun changement production/signature/secrets/release.
 - Rapport : https://github.com/eddiecoulibaly1-dotcom/OPENLINK/blob/import/full-p2-2-h/android/P2.2-H/docs/UIDT_BATCH_46.md
+
+
+## Batch 47 — validation CI et APK alpha.22 (2026-12-02 UTC)
+
+- Validation Android du commit applicatif `74d94920928a21f9ad41494d0b00279430fa0644` : Run [46940603365](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46940603365) **SUCCESS**. JDK 17, SDK 35 / Build Tools 35.0.0, Gradle 8.9, vérificateur source, `testDebugUnitTest`, `assembleDebug`, SHA-256 et upload réussis. `BUILD SUCCESSFUL in 2m 4s`.
+- Validation modèles/adaptateurs : Run [46940603500](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46940603500) **SUCCESS**. 358 lignes de journal contenant PASS, 0 FAIL. Suites principales : JobScheduler pending 35/35, JobScheduler stop 22/22, WorkManager stop 19/19, process-exit 19/19, recovery advisor 18/18, destination-lock GC 6/6, cache coordinator 24/24, resume store 12/12, budget store 22/22, OkHttp épinglé 8/8, cache local 20/20.
+- Artefact `15638578183` (`OPENLINK-P2.2-H-debug-apk`) : ZIP 3 327 062 octets, SHA-256 `dd91e18f96f24ac94a3fa7c2b7dd5be0427332e5db243bc794dde54bbc83623f`. APK extrait 9 390 780 octets, SHA-256 `844750d5a79479cacaa6602d9f4da77eb545e7119bd4a1cc7595293193226883`. Checksum embarqué et checksum recalculé identiques ; intégrité ZIP de l'artefact et de l'APK PASS. Expiration : 2026-12-16 18:31:19 UTC.
+- Alpha.22 est donc maintenant réellement compilée et validée CI ; cela corrige l'ancien statut « build en attente » de Batch 46. Aucune installation sur téléphone n'est revendiquée : ADB et appareil physique absents.
+- Branche au moment de la vérification : `import/full-p2-2-h`, 352 commits ahead / 2 behind `main`. `main` reste `f20f7f3a2fbcee7e21fd0b302c34547e372a8669`. PR #2/#4/#5 ouvertes, draft, non fusionnées ; PR #6 fermée sans fusion ; Issue #3 ouverte.
+- Archive ProxySafe exacte toujours absente (113 fichiers, SHA-256 `87eafc420846308fadc11e1aa26c6a80f3ca60f13b1552948ecebcfc49de2f6a`). Le candidat de 110 fichiers avec `Proxy.NO_PROXY` reste exclu. Aucun changement production, signature, release ou secrets.
+- Rapport : https://github.com/eddiecoulibaly1-dotcom/OPENLINK/blob/import/full-p2-2-h/android/P2.2-H/docs/UIDT_BATCH_47.md
