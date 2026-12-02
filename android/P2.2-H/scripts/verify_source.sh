@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+required=(
+  "settings.gradle.kts"
+  "build.gradle.kts"
+  "gradle.properties"
+  "app/build.gradle.kts"
+  "app/src/main/AndroidManifest.xml"
+  "app/src/main/java/com/openlinkrf/mobile/MainActivity.kt"
+  "app/src/main/java/com/openlinkrf/mobile/DownloadEngine.kt"
+  "app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt"
+  "app/src/main/java/com/openlinkrf/mobile/OkHttpPinnedDownloadHttpClient.kt"
+  "app/src/main/java/com/openlinkrf/mobile/SystemProxyPolicy.kt"
+  "app/src/main/java/com/openlinkrf/mobile/PublicDnsPolicy.kt"
+  "app/src/main/java/com/openlinkrf/mobile/DownloadPolicy.kt"
+  "scripts/run_all_model_tests.sh"
+  "scripts/compile_worker_stubs.sh"
+)
+
+for path in "${required[@]}"; do
+  if [[ ! -f "$path" ]]; then
+    echo "::error::Required P2.2-H integration file is missing: $path"
+    exit 1
+  fi
+done
+
+manifest="app/src/main/AndroidManifest.xml"
+grep -Fq 'android.permission.ACCESS_NETWORK_STATE' "$manifest"
+grep -Fq 'android.permission.INTERNET' "$manifest"
+grep -Fq 'android:usesCleartextTraffic="false"' "$manifest"
+
+if grep -Eq 'ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|ACCESS_WIFI_STATE|CHANGE_WIFI_STATE|CHANGE_NETWORK_STATE' "$manifest"; then
+  echo "::error::Unexpected location, Wi-Fi scan or forced-network permission in manifest."
+  exit 1
+fi
+
+grep -Fq 'registerDefaultNetworkCallback' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
+grep -Fq 'Settings.Panel.ACTION_INTERNET_CONNECTIVITY' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
+grep -Fq 'MAX_BYTES = 25L * 1024 * 1024' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
+grep -Fq 'androidx.work:work-runtime-ktx:2.12.0' app/build.gradle.kts
+grep -Fq 'com.squareup.okhttp3:okhttp:4.12.0' app/build.gradle.kts
+
+while IFS= read -r -d '' script; do
+  bash -n "$script"
+done < <(find scripts -type f -name '*.sh' -print0)
+
+echo "OPENLINK P2.2-H source integration checks: PASS"
