@@ -651,7 +651,7 @@ class MainActivity : Activity() {
                 if (status != null) append("Octets réseau transférés : ${status.transferredBytes}\n")
                 if (!status?.reason.isNullOrBlank()) append("Motif : ${status?.reason}\n")
                 status?.stopReason?.let { stopReason ->
-                    append("Motif d'arrêt Android : " + WorkStopReasonFormatter.label(stopReason) + " (code " + stopReason + ")")
+                    append("Motif d'arrêt Android : " + JobSchedulerStopReasonFormatter.label(Build.VERSION.SDK_INT, stopReason) + " (code " + stopReason + ")")
                 }
             }
             return
