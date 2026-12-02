@@ -1,6 +1,12 @@
 package android.net
 
-class Network
+import java.net.InetAddress
+import javax.net.SocketFactory
+
+class Network {
+    fun getAllByName(host: String): Array<InetAddress> = emptyArray()
+    val socketFactory: SocketFactory get() = SocketFactory.getDefault()
+}
 class NetworkCapabilities {
     fun hasCapability(capability: Int): Boolean = false
     fun hasTransport(transport: Int): Boolean = false

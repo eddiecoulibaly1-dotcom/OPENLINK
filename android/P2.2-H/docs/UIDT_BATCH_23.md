@@ -70,3 +70,11 @@ Implemented a real Android 14+ JobScheduler User-Initiated Data Transfer path fo
 - verify_source.sh now enforces UIDT network-binding and stop-control invariants.
 - Added a JUnit regression test proving a configured network proxy is rejected fail-closed.
 - App version bumped to 0.5.0-alpha.5 (versionCode 9).
+
+
+## Batch 25 — Network-bound adapter stub compatibility
+
+- Corrected the SocketFactory import to javax.net.SocketFactory (the JDK package).
+- Extended the isolated model-CI Android Network stub with getAllByName() and socketFactory, and the OkHttp stub with Builder.socketFactory().
+- This changes only the CI compile stubs; production uses the Android Network API from the Android SDK.
+- App version bumped to 0.5.0-alpha.6 (versionCode 10).

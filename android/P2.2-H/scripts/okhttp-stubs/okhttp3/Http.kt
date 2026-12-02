@@ -5,6 +5,7 @@ import java.net.InetAddress
 import java.net.Proxy
 import java.net.ProxySelector
 import java.net.SocketAddress
+import javax.net.SocketFactory
 import java.util.concurrent.TimeUnit
 
 interface Dns { fun lookup(hostname: String): List<InetAddress> }
@@ -19,6 +20,7 @@ class OkHttpClient {
     fun newCall(request: Request) = Call()
     class Builder {
         fun dns(dns: Dns) = this
+        fun socketFactory(factory: SocketFactory) = this
         fun followRedirects(value: Boolean) = this
         fun proxy(proxy: Proxy) = this
         fun proxySelector(selector: ProxySelector) = this

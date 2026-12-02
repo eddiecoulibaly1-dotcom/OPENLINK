@@ -8,7 +8,7 @@ import okhttp3.Protocol
 import okhttp3.Request
 import android.net.Network
 import java.net.InetAddress
-import java.net.SocketFactory
+import javax.net.SocketFactory
 import java.io.IOException
 import java.net.Proxy
 import java.net.ProxySelector
