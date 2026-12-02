@@ -65,7 +65,7 @@ class UidtDownloadRunner(context: Context) {
                 TransferDecision.ALLOW_NOW -> Unit
             }
             if (!directory.exists() && !directory.mkdirs()) return UidtDownloadOutcome("échec", "Impossible de créer le dossier de téléchargement.", false)
-            val cacheLease = when (val attempt = DownloadCacheCoordinator.tryReserve(directory, target, maximumBytes, StatFs(directory.absolutePath).availableBytes)) {
+            val cacheLease = when (val attempt = DownloadCacheCoordinator.tryReserve(directory, target, maximumBytes, StatFs(directory.absolutePath).availableBytes, File(appContext.filesDir, "openlink_cache_reservations"))) {
                 is DownloadCacheReservationAttempt.Acquired -> attempt.lease
                 DownloadCacheReservationAttempt.Busy -> return UidtDownloadOutcome("à reprendre", "Une autre réservation utilise déjà cette destination cache.", true)
                 is DownloadCacheReservationAttempt.Rejected -> return UidtDownloadOutcome("échec", attempt.reason, false)
