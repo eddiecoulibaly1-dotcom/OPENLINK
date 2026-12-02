@@ -44,19 +44,31 @@ class MainActivity : Activity() {
     private lateinit var refreshWorkButton: Button
 
     private var callbackRegistered = false
+    private var callbackState = DefaultNetworkCallbackState.INITIAL
     private var currentWorkId: UUID? = null
     private val queryExecutor = Executors.newSingleThreadExecutor()
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
-            runOnUiThread { refreshNetworkSnapshot() }
+            callbackState = callbackState.onAvailable()
+            runOnUiThread {
+                statusView.text = "Réseau par défaut détecté"
+                detailsView.text =
+                    "En attente des capacités fournies par Android…"
+            }
         }
 
         override fun onLost(network: Network) {
-            runOnUiThread { refreshNetworkSnapshot() }
+            callbackState = callbackState.onLost()
+            runOnUiThread {
+                statusView.text = "Réseau par défaut perdu"
+                detailsView.text =
+                    "En attente du prochain réseau sélectionné par Android."
+            }
         }
 
         override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+            callbackState = callbackState.onCapabilitiesChanged()
             runOnUiThread { renderNetwork(caps) }
         }
     }
@@ -85,7 +97,9 @@ class MainActivity : Activity() {
                     "Android n'a pas permis d'enregistrer le suivi du réseau par défaut."
             }
         }
-        refreshNetworkSnapshot()
+        // registerDefaultNetworkCallback() will deliver the current default network
+        // through onAvailable() and then onCapabilitiesChanged(). Avoid a competing
+        // synchronous capabilities lookup here.
     }
 
     override fun onStop() {
