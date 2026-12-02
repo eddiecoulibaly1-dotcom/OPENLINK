@@ -65,3 +65,10 @@ Version staging : \`0.5.0-alpha.19\` (\`versionCode 23\`)
 2. Ajouter une corrélation prudente avec les marqueurs de reprise, sans inférer qu'un arrêt de processus a nécessairement interrompu un transfert.
 3. Proposer une reprise manuelle seulement lorsque le fichier partiel et le protocole de reprise sont valides.
 4. Continuer à rechercher l'archive ProxySafe exacte et à préserver \`main\`.
+
+
+## Vérifications locales complémentaires (hors CI)
+
+- `ApplicationExitInfoReader.kt` compilé avec le modèle contre des stubs minimaux `ActivityManager` / `ApplicationExitInfo` / `Context` / `Build` : PASS. Ce contrôle vérifie la syntaxe et les propriétés utilisées, pas la compatibilité avec un véritable `android.jar`.
+- Le fichier JUnit a été compilé syntaxiquement contre un stub minimal `org.junit` : PASS. Cela ne constitue ni une exécution JUnit ni le test Gradle Android.
+- Le runner autonome reste le seul résultat de test comportemental local : 19/19 PASS.
