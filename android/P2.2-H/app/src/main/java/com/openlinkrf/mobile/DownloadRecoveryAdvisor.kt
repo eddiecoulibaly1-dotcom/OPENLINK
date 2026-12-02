@@ -2,7 +2,7 @@ package com.openlinkrf.mobile
 
 import java.net.URI
 
-enum class DownloadRecoveryAction {
+internal enum class DownloadRecoveryAction {
     TRANSFER_STATE_UNKNOWN,
     TRANSFER_ALREADY_ACTIVE,
     NO_SAFE_PARTIAL,
@@ -12,7 +12,7 @@ enum class DownloadRecoveryAction {
     OFFER_MANUAL_RESUME
 }
 
-data class DownloadRecoveryInput(
+internal data class DownloadRecoveryInput(
     val resumeState: StoredResumeState?,
     val requestedUrl: String,
     val maximumBytes: Long,
@@ -26,7 +26,7 @@ data class DownloadRecoveryInput(
     val apiLevel: Int
 )
 
-data class DownloadRecoveryDecision(
+internal data class DownloadRecoveryDecision(
     val action: DownloadRecoveryAction,
     val message: String,
     val manualResumeRequiresConfirmation: Boolean,
@@ -39,7 +39,7 @@ data class DownloadRecoveryDecision(
  * offered for a second, explicit user confirmation. ApplicationExitInfo is contextual evidence
  * about the app process, not proof that a particular transfer failed or was cancelled.
  */
-object DownloadRecoveryAdvisor {
+internal object DownloadRecoveryAdvisor {
     fun decide(input: DownloadRecoveryInput): DownloadRecoveryDecision {
         val diagnostic = input.processExit?.let { record ->
             "Dernier arrêt connu du processus (contexte général, sans lien causal établi avec ce transfert) : " +
