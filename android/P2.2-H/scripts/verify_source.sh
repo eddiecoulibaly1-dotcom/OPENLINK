@@ -34,6 +34,8 @@ required=(
   "app/src/main/java/com/openlinkrf/mobile/DownloadPolicy.kt"
   "scripts/run_all_model_tests.sh"
   "scripts/compile_worker_stubs.sh"
+  "scripts/run_okhttp_pinned_client_tests.sh"
+  "scripts/run_download_engine_tests.sh"
 )
 
 for path in "${required[@]}"; do
@@ -97,6 +99,12 @@ grep -Fq 'setRequiredNetwork(networkRequest)' app/src/main/java/com/openlinkrf/m
 grep -Fq 'proxyConfigured = network?.let' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
 grep -Fq 'android-stubs/android/net/ConnectivityManager.kt' scripts/run_okhttp_pinned_client_tests.sh
 grep -Fq 'fun socketFactory(factory: SocketFactory)' scripts/test-stubs/okhttp3/Http.kt
+for script in scripts/compile_worker_stubs.sh scripts/run_okhttp_pinned_client_tests.sh scripts/run_download_engine_tests.sh; do
+  grep -Fq 'DownloadDestinationLock.kt' "$script" || {
+    echo "::error::$script must compile the shared destination lock with DownloadEngine."
+    exit 1
+  }
+done
 
 while IFS= read -r -d '' script; do
   bash -n "$script"

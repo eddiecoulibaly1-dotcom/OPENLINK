@@ -400,3 +400,14 @@ See android/P2.2-H/docs/UIDT_BATCH_29.md for implementation and test details.
 - No physical phone/ADB access; live Wi-Fi/cellular, captive portal, Android14/16 UIDT Task Manager stop/retry and notification validation remain pending. Main, production, release signing and secrets unchanged.
 
 See \`android/P2.2-H/docs/UIDT_BATCH_30.md\`.
+
+
+## Run 16 CI follow-up / Batch 31 — standalone compiler source closure (2026-12-02 UTC)
+
+- Android build Run \`46814187831\` on Batch30 commit \`24739aee9b5907193a15ef668f6f1a47ed9565ef\` passed source layout/safety verification and reached Gradle tests/build; final result was still in progress when this follow-up began.
+- Model verification Run \`46814187820\` exposed a harness-only dependency omission: the combined suite already included \`DownloadDestinationLock.kt\` and passed, but the separate pinned-OkHttp script compiled \`DownloadEngine.kt\` without its new lock dependency. This was not an application-source defect.
+- Corrected \`run_okhttp_pinned_client_tests.sh\`, \`run_download_engine_tests.sh\` and \`compile_worker_stubs.sh\` to compile \`DownloadDestinationLock.kt\` alongside \`DownloadEngine.kt\`.
+- Extended \`verify_source.sh\` to require those scripts and assert the lock source is included whenever the standalone compile path is used.
+- The failed model run had already passed the combined model/policy suite and shell syntax checks; persistent-store/pinned-adapter step then failed at the missing compile input. No successful result is claimed for the failed run.
+- Batch31 follow-up commit is intended to re-run both model/adapters and Android Gradle CI. The original ProxySafe archive remains absent from workspace/Library; full 113-path archive reconciliation is still pending.
+

@@ -12,6 +12,7 @@ kotlinc "$ROOT/scripts/android-stubs/android/net/ConnectivityManager.kt" \
   "$ROOT/app/src/main/java/com/openlinkrf/mobile/SystemProxyPolicy.kt" \
   "$ROOT/app/src/main/java/com/openlinkrf/mobile/DownloadResumeProtocol.kt" \
   "$ROOT/app/src/main/java/com/openlinkrf/mobile/DownloadResumeStore.kt" \
+  "$ROOT/app/src/main/java/com/openlinkrf/mobile/DownloadDestinationLock.kt" \
   "$ROOT/app/src/main/java/com/openlinkrf/mobile/DownloadEngine.kt" \
   "$ROOT/app/src/main/java/com/openlinkrf/mobile/OkHttpPinnedDownloadHttpClient.kt" \
   "$ROOT/scripts/OkHttpPinnedClientTestRunner.kt" -include-runtime -d "$TMP/okhttp-test.jar"
