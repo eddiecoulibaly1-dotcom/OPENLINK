@@ -1,7 +1,7 @@
 # Batch 38 — durable aggregate cache reservations across processes
 
 Date: 2026-12-02 UTC  
-Branch: `import/full-p2-2-h` (fast-forwarded from `work/batch38-ledger-filesdir` after read-back and local checks)
+Branch: `import/full-p2-2-h` (batch staged from `work/batch38-ledger-tests` after read-back and local checks)
 
 ## Delivered
 
@@ -18,11 +18,12 @@ Branch: `import/full-p2-2-h` (fast-forwarded from `work/batch38-ledger-filesdir`
 
 ## Validation
 
-- Local Kotlin/JVM 1.9.0 run against the exact implementation and model runner: **21/21 PASS**.
+- Local Kotlin/JVM 1.9.0 run against the exact implementation and model runner: **24/24 PASS**.
 - Existing 19 quota/coordinator cases remain green.
 - Added a real child-JVM case: same destination remains BUSY while the child owns its lease; after forcible child-process termination, the next transaction prunes the stale record and reacquires the destination.
 - Added a second child-JVM case: one child reserves 25 MiB, three parent-process reservations consume the remaining 75 MiB, and a fifth reservation is rejected by the shared 100 MiB cap. After killing the child, the next transaction recovers the stale 25 MiB capacity.
-- GitHub Android Gradle/JUnit and model/adapters workflows are triggered when this work branch is fast-forwarded to `import/full-p2-2-h`; results and APK verification will be recorded in the root import status after they complete.
+- Added fail-closed tests for a corrupt/unknown-version ledger and a symlinked ledger directory, plus a check that production can keep ledger state outside the evictable payload directory.
+- GitHub Android Gradle/JUnit and model/adapters workflows are triggered by the final fast-forward to `import/full-p2-2-h`; results and APK verification will be recorded in the root import status after they complete.
 
 ## Version
 
