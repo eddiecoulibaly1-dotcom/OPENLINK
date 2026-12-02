@@ -4,6 +4,7 @@ import java.io.InputStream
 import java.net.InetAddress
 import java.net.Proxy
 import java.net.ProxySelector
+import java.net.SocketAddress
 import java.util.concurrent.TimeUnit
 
 interface Dns { fun lookup(hostname: String): List<InetAddress> }
@@ -43,7 +44,7 @@ class Request {
 class Call { fun execute() = Response() }
 class Response : AutoCloseable {
     val code: Int = 200
-    val body = ResponseBody()
+    val body: ResponseBody? = ResponseBody()
     fun header(name: String): String? = null
     override fun close() {}
 }

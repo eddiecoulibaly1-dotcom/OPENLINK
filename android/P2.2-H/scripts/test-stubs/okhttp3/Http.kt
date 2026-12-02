@@ -25,14 +25,22 @@ class Request(val url: String, val headers: Map<String, String>) {
     }
 }
 
-class Response(val code: Int, private val headers: Map<String, String>, val body: ResponseBody) : AutoCloseable {
+class Response(
+    val code: Int,
+    private val headers: Map<String, String>,
+    val body: ResponseBody?
+) : AutoCloseable {
     var closeCount = 0
-    fun header(name: String): String? = headers.entries.firstOrNull { it.key.equals(name, true) }?.value
+    fun header(name: String): String? =
+        headers.entries.firstOrNull { it.key.equals(name, true) }?.value
     override fun close() { closeCount++ }
 }
-class ResponseBody(private val bytes: ByteArray) { fun byteStream(): InputStream = ByteArrayInputStream(bytes) }
+class ResponseBody(private val bytes: ByteArray) {
+    fun byteStream(): InputStream = ByteArrayInputStream(bytes)
+}
 object TestOkHttp {
-    var responseFactory: (Request) -> Response = { Response(200, emptyMap(), ResponseBody(byteArrayOf())) }
+    var responseFactory: (Request) -> Response =
+        { Response(200, emptyMap(), ResponseBody(byteArrayOf())) }
     var lastRequest: Request? = null
     var lastDns: List<InetAddress>? = null
     var lastProxy: List<Proxy>? = null

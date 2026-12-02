@@ -77,12 +77,18 @@ class OkHttpPinnedDownloadHttpClient(
         val response = client.newCall(requestBuilder.build()).execute()
         return object : DownloadHttpResponse {
             override val status: Int = response.code
-            override val contentLength: Long? = response.header("Content-Length")?.toLongOrNull()?.takeIf { it >= 0 }
+            override val contentLength: Long? =
+                response.header("Content-Length")?.toLongOrNull()?.takeIf { it >= 0 }
             override val contentRange: String? = response.header("Content-Range")
             override val etag: String? = response.header("ETag")
             override val lastModified: String? = response.header("Last-Modified")
             override val location: String? = response.header("Location")
-            override val body = if (status == 200 || status == 206) response.body.byteStream() else null
+            // OkHttp's Response.body is nullable; a missing body is handled by DownloadEngine.
+            override val body = if (status == 200 || status == 206) {
+                response.body?.byteStream()
+            } else {
+                null
+            }
             override fun close() = response.close()
         }
     }
