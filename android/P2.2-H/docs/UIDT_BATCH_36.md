@@ -18,8 +18,8 @@ Replaced the process-only destination exclusion with a two-layer lock:
 
 - Standalone Kotlin/JVM runner: 10/10 PASS.
 - Includes a real child-JVM contention test: second process is denied while the first holds the lock; after forcibly terminating the child process, the parent can acquire the same destination.
-- JUnit source extended with stable lock-file and symlink fail-closed cases; Android Gradle CI is required to validate the JUnit/build integration.
-- Local compiler: Kotlin/JVM available in this environment; Java 21. CI remains pinned to JDK 17 / Kotlin 2.0.21.
+- JUnit source extended with stable lock-file and symlink fail-closed cases. Android Run 55 (46841742317) completed SUCCESS on code/report commit 2fd2058a4cdd354642a7fd49a9d31b84af2160d6: source verifier, testDebugUnitTest, assembleDebug, SHA-256 and artifact upload all passed (BUILD SUCCESSFUL in 1m 19s). Model Run 72 (46841742131) completed SUCCESS with 313 PASS lines, 0 FAIL lines; the destination-lock runner is 10/10 PASS.
+- Local compiler: Kotlin/JVM and Java 21; local runner 10/10 PASS and JUnit source syntax checked with minimal stubs. GitHub CI uses JDK 17 / Kotlin 2.0.21.
 
 ## Scope and limitations
 
