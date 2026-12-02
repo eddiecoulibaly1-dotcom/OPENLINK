@@ -761,3 +761,18 @@ Voir `android/P2.2-H/docs/UIDT_BATCH_43.md`.
 - Archive ProxySafe originale toujours manquante : 113 fichiers, 432 419 octets, SHA-256 \`87eafc420846308fadc11e1aa26c6a80f3ca60f13b1552948ecebcfc49de2f6a\`. Le ZIP candidat de 110 fichiers qui force \`Proxy.NO_PROXY\` reste exclu.
 
 Rapport : https://github.com/eddiecoulibaly1-dotcom/OPENLINK/blob/import/full-p2-2-h/android/P2.2-H/docs/UIDT_BATCH_44.md
+
+
+### Batch 44 — reprise manuelle et CI (2026-12-02 UTC)
+
+- Ajout de \`DownloadRecoveryAdvisor.kt\`, huit tests JUnit et un runner autonome 18/18 PASS. La politique est locale et pure : elle ne planifie jamais un transfert. Le bouton MainActivity « Vérifier une reprise locale » propose une seconde confirmation seulement si le fichier partiel, l'URL source/effective HTTPS, l'ETag fort, les tailles, l'état WorkManager/UIDT, le réseau validé, le budget et le verrou de destination sont acceptables.
+- Les erreurs de lecture des travaux actifs échouent en mode fermé. Un travail actif n'est pas dupliqué. Un arrêt volontaire antérieur n'est jamais relancé automatiquement ; il faut une confirmation explicite. ApplicationExitInfo reste un contexte non causal, pas une preuve de l'annulation d'un transfert.
+- Version staging déclarée : \`0.5.0-alpha.21\`, versionCode 25. Les types du conseiller sont \`internal\` pour ne pas exposer le modèle interne \`ProcessExitRecord\`.
+- Tests locaux : 18/18 assertions Kotlin/JVM avec stubs minimaux ; test JUnit compilé syntaxiquement contre stubs ; \`bash -n\` du script dédié PASS. Aucun Gradle/Android JUnit local n'est revendiqué.
+- Les commits GitHub créés par le connecteur n'ont déclenché aucun run push. Pour vérifier le déclenchement PR, le workflow modèle a reçu un événement \`pull_request\`, puis un PR temporaire #6 a été ouvert vers la branche staging et fermé sans fusion. Aucun run pull_request n'a été créé non plus ; statuts combinés vides. PR #6 : https://github.com/eddiecoulibaly1-dotcom/OPENLINK/pull/6. Aucun APK alpha.21 n'est revendiqué.
+- Dernier APK vérifié : alpha.20, artefact 15624942052, 9 362 232 octets, SHA-256 \`8fc0922d0b98775a0e02c94e01c02ae0356350b9199ceeaea54fc2e6e1703cca\`; intégrité ZIP recontrôlée dans ce cycle.
+- Le connecteur ne fournit pas d'action workflow_dispatch et les runs déclenchés par ses commits/PR ne sont pas disponibles. Il faut une exécution déclenchée par un push/dispatch autorisé hors de ce connecteur pour valider alpha.21.
+- Aucune modification de \`main\`, aucune fusion, aucun changement de production, signature, secrets ou release. Aucun test matériel revendiqué.
+- L'archive ProxySafe exacte de 113 fichiers reste introuvable ; le candidat de 110 fichiers forçant \`Proxy.NO_PROXY\` reste exclu.
+
+Rapport : https://github.com/eddiecoulibaly1-dotcom/OPENLINK/blob/import/full-p2-2-h/android/P2.2-H/docs/UIDT_BATCH_44.md
