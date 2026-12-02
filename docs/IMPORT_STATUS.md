@@ -776,3 +776,18 @@ Rapport : https://github.com/eddiecoulibaly1-dotcom/OPENLINK/blob/import/full-p2
 - L'archive ProxySafe exacte de 113 fichiers reste introuvable ; le candidat de 110 fichiers forçant \`Proxy.NO_PROXY\` reste exclu.
 
 Rapport : https://github.com/eddiecoulibaly1-dotcom/OPENLINK/blob/import/full-p2-2-h/android/P2.2-H/docs/UIDT_BATCH_44.md
+
+
+## Batch 45 — UIDT / WorkManager stop-reason namespaces (2026-12-02 UTC)
+
+- Found a diagnostic namespace mismatch: `MainActivity` passed `JobParameters.getStopReason()` to the WorkManager `WorkStopReasonFormatter`.
+- Added `JobSchedulerStopReasonFormatter` and routed only the UIDT status display through it. WorkManager continues to use `WorkStopReasonFormatter`.
+- API 31–35 JobScheduler reasons 0–15 are mapped; API 36+ code 16 is labeled as `STOP_REASON_TIMEOUT_ABANDONED` with uncertainty preserved. Before API 31, stop reason is reported unavailable. Unknown and WorkManager-only negative sentinels remain unknown in the JobScheduler namespace.
+- Added three JUnit tests, a standalone runner and script. The combined model suite and source verifier now require the new module.
+- Local runner: **22/22 PASS** (Kotlin 1.9.0 / JDK 21). JUnit source compiled against stubs; this is not a real Gradle/JUnit execution. Shell syntax PASS. GitHub read-back verified the formatter, test, runner, script, MainActivity integration and CI gate.
+- Fresh official references: JobParameters API / code 16 API36, UIDT Task Manager behavior, WorkInfo API and AndroidX WorkInfo source. See `android/P2.2-H/docs/UIDT_BATCH_45.md`.
+- Last code commit: `d2365cf46ca9b2345287fc4d465a1ee7a43d671a`; Batch 45 report commit: `59b92098a4d5cd4774fade3421056c9e1e741470`.
+- Final push-run lookup for the last code commit: no workflow runs; combined status empty. No Android Gradle CI or alpha.21 APK is claimed. Staging version remains `0.5.0-alpha.21`, versionCode 25.
+- Latest verified APK remains alpha.20, artifact `15624942052`, size 9,362,232 bytes, SHA-256 `8fc0922d0b98775a0e02c94e01c02ae0356350b9199ceeaea54fc2e6e1703cca`; local checksum and ZIP integrity reverified.
+- Branch comparison after code changes: `import/full-p2-2-h` 335 commits ahead / 2 behind `main`. `main` remains `f20f7f3a2fbcee7e21fd0b302c34547e372a8669`. PR #2/#4/#5 remain open/unmerged; #6 closed unmerged. Issue #3 remains open.
+- Exact ProxySafe 113-file archive is still missing; the 110-file `Proxy.NO_PROXY` candidate remains excluded. No physical Android 14/16 device test, no merge, production, signing, release or secret change.
