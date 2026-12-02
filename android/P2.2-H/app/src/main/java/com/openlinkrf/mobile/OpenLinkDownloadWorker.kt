@@ -115,7 +115,7 @@ class OpenLinkDownloadWorker(context: Context, parameters: WorkerParameters) : W
             TransferDecision.ALLOW_NOW -> Unit
         }
         if (!directory.exists() && !directory.mkdirs()) return Result.failure(Data.Builder().putString("reason", "Impossible de créer le dossier de téléchargement.").build())
-        val cacheLease = when (val attempt = DownloadCacheCoordinator.tryReserve(directory, target, expectedBytes)) {
+        val cacheLease = when (val attempt = DownloadCacheCoordinator.tryReserve(directory, target, expectedBytes, StatFs(directory.absolutePath).availableBytes)) {
             is DownloadCacheReservationAttempt.Acquired -> attempt.lease
             DownloadCacheReservationAttempt.Busy -> return Result.retry()
             is DownloadCacheReservationAttempt.Rejected -> return Result.failure(Data.Builder().putString("reason", attempt.reason).build())
