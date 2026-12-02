@@ -1,0 +1,132 @@
+package com.openlinkrf.mobile
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.job.JobParameters
+import android.app.job.JobService
+import android.content.Intent
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.atomic.AtomicBoolean
+
+/** Real Android 14+ UIDT execution path for explicitly confirmed OPENLINK downloads. */
+class OpenLinkUidtDownloadJobService : JobService() {
+    private data class ActiveJob(val params: JobParameters, val cancelled: AtomicBoolean = AtomicBoolean(false), var future: Future<*>? = null)
+    private val activeJobs = ConcurrentHashMap<Int, ActiveJob>()
+    private val executor: ExecutorService = Executors.newCachedThreadPool()
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    override fun onStartJob(params: JobParameters): Boolean {
+        if (Build.VERSION.SDK_INT < 34) return false
+        if (!getSystemService(NotificationManager::class.java).areNotificationsEnabled()) {
+            UidtDownloadScheduler.writeStatus(this, params.jobId, "différé", 0L, "Notifications désactivées avant le démarrage UIDT.", null)
+            return false
+        }
+        val extras = params.extras
+        val url = extras.getString(UidtDownloadScheduler.EXTRA_URL) ?: return false
+        val maximumBytes = extras.getLong(UidtDownloadScheduler.EXTRA_MAXIMUM_BYTES, -1L)
+        val allowMetered = extras.getBoolean(UidtDownloadScheduler.EXTRA_ALLOW_METERED, false)
+        if (maximumBytes !in 1..OpenLinkDownloadScheduler.MAX_BYTES || url.length > 4096) {
+            UidtDownloadScheduler.writeStatus(this, params.jobId, "échec", 0L, "Paramètres UIDT invalides.", null)
+            return false
+        }
+
+        val active = ActiveJob(params)
+        activeJobs.put(params.jobId, active)?.let { it.cancelled.set(true); it.future?.cancel(true) }
+        createNotificationChannel()
+        val notificationId = notificationId(params.jobId)
+        setNotification(params, notificationId, buildNotification(params.jobId, "Préparation du téléchargement…"), JOB_END_NOTIFICATION_POLICY_REMOVE)
+        val previousBytes = UidtDownloadScheduler.readStatus(this, params.jobId)?.transferredBytes ?: 0L
+        UidtDownloadScheduler.writeStatus(this, params.jobId, "en cours", previousBytes, null, null)
+
+        active.future = executor.submit {
+            val outcome = runCatching {
+                UidtDownloadRunner(applicationContext).execute(
+                    jobId = params.jobId, url = url, maximumBytes = maximumBytes, allowMetered = allowMetered,
+                    shouldStop = { active.cancelled.get() || Thread.currentThread().isInterrupted },
+                    onProgress = { received ->
+                        val cumulative = previousBytes + received
+                        mainHandler.post {
+                            if (activeJobs[params.jobId] === active && !active.cancelled.get()) {
+                                UidtDownloadScheduler.writeStatus(this, params.jobId, "en cours", cumulative, null, null)
+                                if (Build.VERSION.SDK_INT >= 34) {
+                                    updateTransferredNetworkBytes(params, cumulative, 0L)
+                                    setNotification(params, notificationId, buildNotification(params.jobId, "Données transférées : ${formatBytes(cumulative)}"), JOB_END_NOTIFICATION_POLICY_REMOVE)
+                                }
+                            }
+                        }
+                    })
+            }.getOrElse {
+                UidtDownloadOutcome("à reprendre", "Erreur interne : ${(it.message ?: it.javaClass.simpleName).take(120)}", true)
+            }
+            mainHandler.post {
+                if (activeJobs.remove(params.jobId, active)) {
+                    val cumulative = previousBytes + outcome.networkBytes
+                    UidtDownloadScheduler.writeStatus(this, params.jobId, outcome.state, cumulative, outcome.message, null)
+                    if (Build.VERSION.SDK_INT >= 34) {
+                        setNotification(params, notificationId, buildNotification(params.jobId, outcome.message.take(120)),
+                            if (outcome.retryable) JOB_END_NOTIFICATION_POLICY_REMOVE else JOB_END_NOTIFICATION_POLICY_DETACH)
+                    }
+                    jobFinished(params, outcome.retryable)
+                }
+            }
+        }
+        return true
+    }
+
+    override fun onStopJob(params: JobParameters): Boolean {
+        val active = activeJobs.remove(params.jobId)
+        active?.cancelled?.set(true)
+        active?.future?.cancel(true)
+        val reason = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) params.stopReason else -1
+        val bytes = UidtDownloadScheduler.readStatus(this, params.jobId)?.transferredBytes ?: 0L
+        UidtDownloadScheduler.writeStatus(this, params.jobId, "interrompu", bytes,
+            "Arrêt système; état de reprise conservé si le serveur a fourni un ETag fort.", reason)
+        // System stops can be retried. A Task Manager user stop may kill the process without this callback.
+        return true
+    }
+
+    override fun onDestroy() {
+        executor.shutdownNow()
+        super.onDestroy()
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "Téléchargements OPENLINK", NotificationManager.IMPORTANCE_LOW)
+                    .apply { description = "Progression des transferts explicitement demandés dans OPENLINK." })
+        }
+    }
+
+    private fun buildNotification(jobId: Int, message: String): Notification {
+        val intent = Intent(this, MainActivity::class.java).apply { addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP) }
+        val pendingIntent = PendingIntent.getActivity(this, jobId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        return Notification.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setContentTitle("OPENLINK — transfert demandé")
+            .setContentText(message)
+            .setContentIntent(pendingIntent)
+            .setCategory(Notification.CATEGORY_PROGRESS)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .build()
+    }
+
+    private fun notificationId(jobId: Int): Int = 50_000 + (jobId % 10_000)
+    private fun formatBytes(value: Long): String = when {
+        value >= 1024L * 1024L -> String.format(java.util.Locale.ROOT, "%.1f Mio", value / (1024.0 * 1024.0))
+        value >= 1024L -> String.format(java.util.Locale.ROOT, "%.1f Kio", value / 1024.0)
+        else -> "$value octets"
+    }
+
+    companion object { private const val CHANNEL_ID = "openlink_uidt_transfers" }
+}

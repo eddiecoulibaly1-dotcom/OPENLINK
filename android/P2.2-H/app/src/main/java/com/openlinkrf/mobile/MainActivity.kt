@@ -2,14 +2,18 @@ package com.openlinkrf.mobile
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.Manifest
+import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Typeface
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Bundle
+import android.os.Build
 import android.provider.Settings
 import android.text.InputType
 import android.view.ViewGroup
@@ -46,6 +50,9 @@ class MainActivity : Activity() {
     private var callbackRegistered = false
     private var callbackState = DefaultNetworkCallbackState.INITIAL
     private var currentWorkId: UUID? = null
+    private var currentUidtJobId: Int? = null
+    private var pendingLongTransfer: PendingTransfer? = null
+    private data class PendingTransfer(val url: String, val maximumBytes: Long, val allowMetered: Boolean)
     private val queryExecutor = Executors.newSingleThreadExecutor()
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
@@ -72,9 +79,10 @@ class MainActivity : Activity() {
         currentWorkId = savedInstanceState?.getString(STATE_WORK_ID)?.let {
             runCatching { UUID.fromString(it) }.getOrNull()
         }
+        currentUidtJobId = savedInstanceState?.getInt(STATE_UIDT_JOB_ID)?.takeIf { it > 0 }
         buildUi()
         refreshNetworkSnapshot()
-        refreshWorkButton.isEnabled = currentWorkId != null
+        refreshWorkButton.isEnabled = currentWorkId != null || currentUidtJobId != null
     }
 
     override fun onStart() {
@@ -106,7 +114,20 @@ class MainActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         currentWorkId?.let { outState.putString(STATE_WORK_ID, it.toString()) }
+        currentUidtJobId?.let { outState.putInt(STATE_UIDT_JOB_ID, it) }
         super.onSaveInstanceState(outState)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQUEST_POST_NOTIFICATIONS) return
+        val pending = pendingLongTransfer ?: return
+        pendingLongTransfer = null
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            scheduleUidtOrWorkManager(pending)
+        } else {
+            enqueueWorkManager(pending, "Autorisation de notification refusée : repli WorkManager, interruptible et soumis aux quotas Android.")
+        }
     }
 
     override fun onDestroy() {
@@ -332,16 +353,9 @@ class MainActivity : Activity() {
             .setNegativeButton("Annuler", null)
             .setPositiveButton("Confirmer") { _, _ ->
                 runCatching {
-                    currentWorkId = OpenLinkDownloadScheduler.enqueue(
-                        this,
-                        rawUrl,
-                        maxBytes,
-                        allowMeteredInput.isChecked
+                    scheduleConfirmedTransfer(
+                        PendingTransfer(rawUrl, maxBytes, allowMeteredInput.isChecked)
                     )
-                    downloadStatusView.text =
-                        "Demande enregistrée dans WorkManager. Identifiant : $currentWorkId"
-                    refreshWorkButton.isEnabled = true
-                    refreshWorkStatus()
                 }.onFailure {
                     downloadStatusView.text =
                         "Impossible de programmer le transfert : ${it.message ?: it.javaClass.simpleName}"
@@ -350,7 +364,76 @@ class MainActivity : Activity() {
             .show()
     }
 
+
+    private fun scheduleConfirmedTransfer(pending: PendingTransfer) {
+        val longTransfer = Build.VERSION.SDK_INT >= 34 &&
+            pending.maximumBytes >= UidtTransferEligibilityPolicy.MIN_UIDT_BYTES &&
+            hasWindowFocus() && !isFinishing && !isDestroyed
+        if (longTransfer && Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            pendingLongTransfer = pending
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_POST_NOTIFICATIONS)
+            return
+        }
+        scheduleUidtOrWorkManager(pending)
+    }
+
+    private fun scheduleUidtOrWorkManager(pending: PendingTransfer) {
+        val notificationsEnabled = (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+            .areNotificationsEnabled()
+        val decision = UidtTransferEligibilityPolicy.decide(
+            UidtTransferEligibilityInput(
+                apiLevel = Build.VERSION.SDK_INT,
+                maximumBytes = pending.maximumBytes,
+                userConfirmed = true,
+                appVisible = hasWindowFocus() && !isFinishing && !isDestroyed,
+                notificationsEnabled = notificationsEnabled
+            )
+        )
+        if (decision.route != TransferExecutionRoute.UIDT) {
+            enqueueWorkManager(pending, decision.reason)
+            return
+        }
+        val scheduled = UidtDownloadScheduler.schedule(this, pending.url, pending.maximumBytes, pending.allowMetered)
+        if (!scheduled.success || scheduled.jobId == null) {
+            enqueueWorkManager(pending, scheduled.message)
+            return
+        }
+        currentWorkId = null
+        currentUidtJobId = scheduled.jobId
+        downloadStatusView.text =
+            "Transfert long programmé via JobScheduler UIDT (Android 14+). " +
+            "Le plafond utilisateur de ${pending.maximumBytes} octets est transmis à Android comme estimation haute du trafic, pas comme mesure. " +
+            "L'exécution attend les contraintes système et la validation réseau OPENLINK."
+        refreshWorkButton.isEnabled = true
+        refreshWorkStatus()
+    }
+
+    private fun enqueueWorkManager(pending: PendingTransfer, fallbackReason: String? = null) {
+        currentUidtJobId = null
+        currentWorkId = OpenLinkDownloadScheduler.enqueue(this, pending.url, pending.maximumBytes, pending.allowMetered)
+        downloadStatusView.text = buildString {
+            append("Demande enregistrée dans WorkManager. Identifiant : $currentWorkId")
+            if (!fallbackReason.isNullOrBlank()) append("\nRepli : $fallbackReason")
+        }
+        refreshWorkButton.isEnabled = true
+        refreshWorkStatus()
+    }
+
     private fun refreshWorkStatus() {
+        val uidtId = currentUidtJobId
+        if (uidtId != null) {
+            val status = UidtDownloadScheduler.readStatus(applicationContext, uidtId)
+            val pending = UidtDownloadScheduler.isPending(applicationContext, uidtId)
+            downloadStatusView.text = buildString {
+                append("Mode : JobScheduler UIDT (Android 14+)\n")
+                append("État : ${status?.state ?: if (pending) "en attente des contraintes Android" else "programmé / état non encore publié"}\n")
+                if (status != null) append("Octets réseau transférés : ${status.transferredBytes}\n")
+                if (!status?.reason.isNullOrBlank()) append("Motif : ${status?.reason}\n")
+                if (status?.stopReason != null) append("Motif d'arrêt Android (code) : ${status.stopReason}")
+            }
+            return
+        }
         val id = currentWorkId ?: return
         downloadStatusView.text = "Lecture du statut WorkManager…"
         queryExecutor.execute {
@@ -384,5 +467,7 @@ class MainActivity : Activity() {
     companion object {
         private const val MIB = 1024L * 1024L
         private const val STATE_WORK_ID = "openlink.current_work_id"
+        private const val STATE_UIDT_JOB_ID = "openlink.current_uidt_job_id"
+        private const val REQUEST_POST_NOTIFICATIONS = 7401
     }
 }

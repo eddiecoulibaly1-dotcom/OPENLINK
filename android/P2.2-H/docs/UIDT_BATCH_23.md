@@ -1,0 +1,44 @@
+# OPENLINK RF Mobile — Batch 23: Android UIDT integration
+
+Date: 2026-12-02 (UTC)
+
+## Scope
+
+Implemented a real Android 14+ JobScheduler User-Initiated Data Transfer path for long downloads explicitly confirmed by the user while the Activity is visible. Short transfers and unsupported/notification-disabled cases continue through WorkManager.
+
+## Implementation
+
+- UidtTransferEligibilityPolicy.kt selects UIDT only for a confirmed transfer with a 5 MiB+ user-selected cap, API 34+, a visible Activity and enabled notifications. Invalid/unconfirmed requests are rejected; all other supported cases use WorkManager.
+- UidtDownloadScheduler.kt schedules JobInfo.Builder.setUserInitiated(true), supplies a conservative upper-bound byte estimate from the user's hard cap, applies an unmetered or non-roaming network constraint, battery/storage constraints and exponential backoff.
+- OpenLinkUidtDownloadJobService.kt declares the real JobService lifecycle, posts setNotification() immediately, runs work asynchronously, updates transferred bytes and notification progress, calls jobFinished(), and records JobParameters.stopReason in onStopJob().
+- UidtDownloadRunner.kt reuses the same DownloadEngine, strict HTTPS/public-address validation, proxy policy, ETag resume store, daily byte-budget ledger and cache quota as WorkManager. It does not create a separate weaker HTTP path.
+- MainActivity.kt requests POST_NOTIFICATIONS only when a long UIDT transfer is explicitly confirmed; denial falls back to WorkManager. The user can inspect the persisted UIDT state in the app.
+- Manifest declares RUN_USER_INITIATED_JOBS, POST_NOTIFICATIONS and a non-exported service protected by BIND_JOB_SERVICE.
+- App version bumped to 0.5.0-alpha.2 (versionCode 6).
+
+## Network and privacy policy
+
+- UIDT is never scheduled at app launch or from a background timer. It is scheduled only after the user confirms a specific HTTPS URL and cap from the visible Activity.
+- Default UIDT network constraint is unmetered. If the user explicitly permits metered data, the job constraint is NOT_ROAMING; the runner still rechecks Android VALIDATED, roaming, Data Saver, battery, storage, DNS, public-address and system-proxy policies before and during transfer.
+- The user-selected maximum is passed to JobScheduler as a conservative upper-bound estimate, not claimed as an observed Content-Length or measurement. The HTTP engine enforces the same hard byte cap.
+- UIDT notification is mandatory; if notification permission/settings are unavailable, WorkManager fallback is used and disclosed.
+- System stops are recorded with stop-reason codes; safe partial state is retained only when the existing strong-ETag resume protocol validates it. A user stop through Android Task Manager can kill the process without onStopJob(), so resume state is persisted independently.
+- No Wi-Fi scan, private network discovery, forced routing, captive portal bypass, TLS/proxy bypass or ambient-radio Internet claim is introduced.
+
+## Tests
+
+- Added seven JUnit cases for eligibility routing: confirmed long transfer, missing consent, invalid caps, API <34, short transfer, invisible Activity and disabled notifications.
+- Android Gradle CI is triggered by this commit and must pass testDebugUnitTest plus assembleDebug before an APK is declared available.
+- Device validation of Android 14/16 UIDT Task Manager, notification, system stop/retry, notification denial and Data Saver remains pending because no physical device/ADB is available in this environment.
+
+## Official Android references
+
+- UIDT guide (updated 2026-11-20): https://developer.android.com/develop/background-work/background-tasks/uidt
+- JobService API reference: https://developer.android.com/reference/android/app/job/JobService
+- Android 16 JobScheduler quota changes: https://developer.android.com/about/versions/16/behavior-changes-all
+
+## Remaining
+
+- Full 113-file ProxySafe archive import remains incomplete; current Git tree census is tracked separately and is not equated to archive path count.
+- Run the Android build and inspect the new alpha APK.
+- Validate UIDT on real Android 14+ and Android 16 devices, including Task Manager user-stop behavior.

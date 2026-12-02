@@ -329,3 +329,14 @@ Next: import remaining archive files in verified small batches; review backup ex
 ## Run 37 — NetworkCallback race correction and demo build-target repair (2026-12-02 01:50 UTC)
 
 See [Run 37 report](ANDROID_NETWORK_CALLBACK_RUN37.md). Main remains unchanged. The P2.2-H Run36 APK was downloaded and reverified; it predates the new callback fix. Added a pure callback-state reducer and five JUnit tests; local Kotlin harness 5/5 PASS. Fixed the separate standalone demo's Java 1.8/Kotlin 17 target mismatch at commit `82ddfe6a366633b989f5246759fb1dc86f5ba7b1`; follow-up push CI remains unverified. The ProxySafe 113-file ZIP was not found in the workspace or Library search, so no full-import claim is made.
+
+
+## Run 11 / Batch 23 — Android UIDT integration (2026-12-02)
+
+- Current import branch parent before this batch: b9dd8e69fabcd932d2c264f10027cc6824804c5c; base tree: 060158d16e5856016283a7b3ca8abeb97427517b.
+- Fresh recursive Git tree census before this batch: 131 blobs total, 87 blobs under android/P2.2-H/; this is a repository-tree count, not proof that all 113 ProxySafe archive paths are imported.
+- P2.2-H Android build Run 10 46790763421 succeeded on code commit 063a9bb0542ff7c7c9b330dbefbae5bedd6b1eba: JDK17, SDK35, Build Tools35.0.0, Gradle8.9, source verification, JUnit, assembleDebug, checksum and artifact upload.
+- Run 10 artifact 15562161343, ZIP digest f055fc947fe51a5b6952857f5212b7944b170789bec42fab126eca5488433986. Downloaded artifact contained the P2.2-H APK (9,155,460 bytes); embedded checksum and independently computed APK SHA-256 matched: 6d0c449780c609c24796b6a403b17598741d9029cccb4bc42bee26023bfe1f13. APK ZIP integrity passed; manifest, DEX and resources entries were present.
+- Batch 23 adds actual JobScheduler UIDT scheduling and JobService execution for long, user-confirmed transfers on Android 14+, with WorkManager fallback. See android/P2.2-H/docs/UIDT_BATCH_23.md.
+- The user's hard size cap is passed to JobScheduler as a conservative upper-bound estimate; it is not represented as a measured server Content-Length.
+- Physical Android/ADB validation remains unavailable. Full ProxySafe archive import remains incomplete; no full-import claim is made.
