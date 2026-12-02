@@ -3,6 +3,7 @@ package com.openlinkrf.mobile
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.Network
 import android.os.BatteryManager
 import android.os.StatFs
 import java.io.File
@@ -13,7 +14,7 @@ data class UidtDownloadOutcome(val state: String, val message: String, val retry
 class UidtDownloadRunner(context: Context) {
     private val appContext = context.applicationContext
 
-    fun execute(jobId: Int, url: String, maximumBytes: Long, allowMetered: Boolean,
+    fun execute(jobId: Int, url: String, maximumBytes: Long, allowMetered: Boolean, network: Network,
         shouldStop: () -> Boolean, onProgress: (Long) -> Unit): UidtDownloadOutcome {
         if (maximumBytes !in 1..OpenLinkDownloadScheduler.MAX_BYTES) return UidtDownloadOutcome("échec", "Plafond de transfert invalide.", false)
         val key = OpenLinkDownloadScheduler.downloadKey(url)
@@ -32,9 +33,8 @@ class UidtDownloadRunner(context: Context) {
         try {
             fun policySnapshot(): DownloadPolicyInput {
                 val manager = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-                val network = manager.activeNetwork
-                val caps = network?.let(manager::getNetworkCapabilities)
-                val connected = network != null && caps != null
+                val caps = manager.getNetworkCapabilities(network)
+                val connected = caps != null
                 val validated = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
                 val metered = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) != true
                 val cellular = caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true
@@ -42,10 +42,12 @@ class UidtDownloadRunner(context: Context) {
                 val dataSaver = manager.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
                 val battery = appContext.getSystemService(BatteryManager::class.java)?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
                 val storage = StatFs(appContext.filesDir.absolutePath)
+                val proxyConfigured = manager.getLinkProperties(network)?.httpProxy != null
                 return DownloadPolicyInput(networkConnected = connected, internetValidated = validated, metered = metered,
                     roaming = roaming, dataSaver = dataSaver, batteryLow = battery in 0..15,
                     storageLow = storage.availableBytes < 100L * 1024 * 1024, wifiOnly = !allowMetered,
-                    allowMetered = allowMetered, expectedBytes = maximumBytes, maxItemBytes = maximumBytes)
+                    allowMetered = allowMetered, expectedBytes = maximumBytes, maxItemBytes = maximumBytes,
+                    proxyConfigured = proxyConfigured)
             }
 
             val policy = DownloadPolicy.evaluate(policySnapshot())
@@ -61,7 +63,9 @@ class UidtDownloadRunner(context: Context) {
             var networkBytes = 0L
             var lastChargedBytes = 0L
             var chargeFailed = false
-            val result = DownloadEngine(client = OkHttpPinnedDownloadHttpClient(), policyProvider = ::policySnapshot).download(
+            val boundResolver = StrictPublicHostResolver(RawHostResolver { host -> network.getAllByName(host).toList() })
+            val boundClient = OkHttpPinnedDownloadHttpClient(boundNetwork = network, strictResolver = boundResolver)
+            val result = DownloadEngine(client = boundClient, resolver = boundResolver, policyProvider = ::policySnapshot).download(
                 DownloadRequest(url = url, destination = target, maximumBytes = maximumBytes,
                     cachedValidators = previous, cachedCopyExists = target.isFile,
                     shouldStop = { shouldStop() || chargeFailed },

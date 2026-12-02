@@ -59,3 +59,14 @@ Implemented a real Android 14+ JobScheduler User-Initiated Data Transfer path fo
 - onStopJob distinguishes a user-requested cancellation from a system stop: user cancellation is not rescheduled; system stops remain retryable and retain a safe strong-ETag partial.
 - JobInfo now uses setRequiredNetwork(NetworkRequest) with NET_CAPABILITY_INTERNET and NET_CAPABILITY_NOT_ROAMING; NET_CAPABILITY_NOT_METERED is added unless the user explicitly allows metered data. The runner still requires VALIDATED and rechecks all transfer policies.
 - App version bumped to 0.5.0-alpha.4 (versionCode 8).
+
+
+## Batch 24 — UIDT network binding and proxy fail-closed
+
+- The JobService passes JobParameters.network to the runner; if JobScheduler supplies no Network, the transfer is not started and OPENLINK does not silently substitute the default network.
+- UIDT policy snapshots use ConnectivityManager.getNetworkCapabilities(jobNetwork) and getLinkProperties(jobNetwork), not activeNetwork.
+- OkHttp uses Network.getSocketFactory() and Network.getAllByName() for the exact JobScheduler-selected Network. DownloadEngine receives the same network-bound StrictPublicHostResolver, so DNS validation and the TCP socket use one constrained network while HTTPS hostname/SNI validation remains unchanged.
+- LinkProperties.httpProxy is checked on the UIDT-selected network. A configured network proxy is rejected before direct transport; the app does not bypass it.
+- verify_source.sh now enforces UIDT network-binding and stop-control invariants.
+- Added a JUnit regression test proving a configured network proxy is rejected fail-closed.
+- App version bumped to 0.5.0-alpha.5 (versionCode 9).

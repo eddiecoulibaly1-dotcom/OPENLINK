@@ -41,15 +41,20 @@ class OpenLinkUidtDownloadJobService : JobService() {
         val active = ActiveJob(params)
         activeJobs.put(params.jobId, active)?.let { it.cancelled.set(true); it.future?.cancel(true) }
         createNotificationChannel()
-        val notificationId = notificationId(params.jobId)
+        val notificationId = UidtDownloadScheduler.notificationId(params.jobId)
         setNotification(params, notificationId, buildNotification(params.jobId, "Préparation du téléchargement…"), JOB_END_NOTIFICATION_POLICY_REMOVE)
+        val jobNetwork = params.network
+        if (jobNetwork == null) {
+            UidtDownloadScheduler.writeStatus(this, params.jobId, "différé", 0L, "JobScheduler n'a fourni aucun Network pour ce transfert; aucun réseau par défaut n'est substitué.", null)
+            return false
+        }
         val previousBytes = UidtDownloadScheduler.readStatus(this, params.jobId)?.transferredBytes ?: 0L
         UidtDownloadScheduler.writeStatus(this, params.jobId, "en cours", previousBytes, null, null)
 
         active.future = executor.submit {
             val outcome = runCatching {
                 UidtDownloadRunner(applicationContext).execute(
-                    jobId = params.jobId, url = url, maximumBytes = maximumBytes, allowMetered = allowMetered,
+                    jobId = params.jobId, url = url, maximumBytes = maximumBytes, allowMetered = allowMetered, network = jobNetwork,
                     shouldStop = { active.cancelled.get() || Thread.currentThread().isInterrupted },
                     onProgress = { received ->
                         val cumulative = previousBytes + received

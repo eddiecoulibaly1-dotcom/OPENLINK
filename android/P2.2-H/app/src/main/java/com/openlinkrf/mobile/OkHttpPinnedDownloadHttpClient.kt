@@ -6,7 +6,9 @@ import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
+import android.net.Network
 import java.net.InetAddress
+import java.net.SocketFactory
 import java.io.IOException
 import java.net.Proxy
 import java.net.ProxySelector
@@ -22,10 +24,16 @@ import java.util.concurrent.TimeUnit
  * in DownloadEngine, where every new host is checked before the next request.
  */
 class OkHttpPinnedDownloadHttpClient(
-    private val strictResolver: StrictPublicHostResolver = StrictPublicHostResolver()
+    private val boundNetwork: Network? = null,
+    strictResolver: StrictPublicHostResolver? = null
 ) : DownloadHttpClient {
+    private val effectiveResolver = strictResolver ?: StrictPublicHostResolver(
+        RawHostResolver { host ->
+            boundNetwork?.getAllByName(host)?.toList() ?: InetAddress.getAllByName(host).toList()
+        }
+    )
     private val pinnedDns = object : Dns {
-        override fun lookup(hostname: String): List<InetAddress> = strictResolver.resolve(hostname)
+        override fun lookup(hostname: String): List<InetAddress> = effectiveResolver.resolve(hostname)
     }
 
     private val platformProxySelector = ProxySelector.getDefault()
@@ -43,6 +51,7 @@ class OkHttpPinnedDownloadHttpClient(
 
     private val sharedClient = OkHttpClient.Builder()
         .dns(pinnedDns)
+        .socketFactory(boundNetwork?.socketFactory ?: SocketFactory.getDefault())
         .followRedirects(false)
         .proxySelector(guardedProxySelector)
         .followSslRedirects(false)

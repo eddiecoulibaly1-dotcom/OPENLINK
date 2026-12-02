@@ -17,7 +17,8 @@ data class DownloadPolicyInput(
     val allowMetered: Boolean = false,
     val expectedBytes: Long?,
     val maxItemBytes: Long = 25L * 1024 * 1024,
-    val dailyBudgetRemainingBytes: Long? = null
+    val dailyBudgetRemainingBytes: Long? = null,
+    val proxyConfigured: Boolean = false
 )
 
 data class DownloadPolicyResult(
@@ -36,6 +37,7 @@ object DownloadPolicy {
             DownloadPolicyResult(decision, reason, constraint, input.expectedBytes, itemCap, dailyCap)
 
         if (!input.enabled) return result(TransferDecision.REJECT, "Téléchargements OPENLINK désactivés par l'utilisateur.")
+        if (input.proxyConfigured) return result(TransferDecision.REJECT, "Proxy configuré sur le réseau retenu : transport direct refusé, aucun contournement.")
         if (input.expectedBytes == null) return result(TransferDecision.DEFER, "Taille inconnue : estimer ou confirmer la taille avant le transfert.")
         if (input.expectedBytes <= 0) return result(TransferDecision.REJECT, "Taille invalide : la limite doit être strictement positive.")
         if (input.maxItemBytes < 0) return result(TransferDecision.REJECT, "Limite par élément invalide.")

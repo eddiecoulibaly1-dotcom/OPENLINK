@@ -16,6 +16,10 @@ required=(
   "app/src/main/java/com/openlinkrf/mobile/DownloadEngine.kt"
   "app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt"
   "app/src/main/java/com/openlinkrf/mobile/OkHttpPinnedDownloadHttpClient.kt"
+  "app/src/main/java/com/openlinkrf/mobile/UidtDownloadScheduler.kt"
+  "app/src/main/java/com/openlinkrf/mobile/UidtDownloadRunner.kt"
+  "app/src/main/java/com/openlinkrf/mobile/OpenLinkUidtDownloadJobService.kt"
+  "app/src/main/java/com/openlinkrf/mobile/OpenLinkUidtStopReceiver.kt"
   "app/src/main/java/com/openlinkrf/mobile/SystemProxyPolicy.kt"
   "app/src/main/java/com/openlinkrf/mobile/PublicDnsPolicy.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadPolicy.kt"
@@ -46,6 +50,13 @@ grep -Fq 'class CidrRange private constructor' app/src/main/java/com/openlinkrf/
 grep -Fq 'MAX_BYTES = 25L * 1024 * 1024' app/src/main/java/com/openlinkrf/mobile/OpenLinkDownloadWorker.kt
 grep -Fq 'androidx.work:work-runtime-ktx:2.12.0' app/build.gradle.kts
 grep -Fq 'com.squareup.okhttp3:okhttp:4.12.0' app/build.gradle.kts
+grep -Fq 'android.permission.RUN_USER_INITIATED_JOBS' "$manifest"
+grep -Fq 'android.permission.POST_NOTIFICATIONS' "$manifest"
+grep -Fq 'OpenLinkUidtStopReceiver' "$manifest"
+grep -Fq 'val jobNetwork = params.network' app/src/main/java/com/openlinkrf/mobile/OpenLinkUidtDownloadJobService.kt
+grep -Fq 'boundNetwork?.socketFactory' app/src/main/java/com/openlinkrf/mobile/OkHttpPinnedDownloadHttpClient.kt
+grep -Fq 'boundNetwork?.getAllByName' app/src/main/java/com/openlinkrf/mobile/OkHttpPinnedDownloadHttpClient.kt
+grep -Fq 'setRequiredNetwork(networkRequest)' app/src/main/java/com/openlinkrf/mobile/UidtDownloadScheduler.kt
 
 while IFS= read -r -d '' script; do
   bash -n "$script"
