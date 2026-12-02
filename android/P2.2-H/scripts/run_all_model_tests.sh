@@ -48,6 +48,7 @@ sources=(
   "app/src/main/java/com/openlinkrf/mobile/UidtScheduleConflictPolicy.kt"
   "app/src/main/java/com/openlinkrf/mobile/WorkStopReasonFormatter.kt"
   "app/src/main/java/com/openlinkrf/mobile/DownloadedFileManager.kt"
+  "app/src/main/java/com/openlinkrf/mobile/ProcessExitDiagnostics.kt"
 )
 runners=(
   "NetworkScoreTestRunner"
@@ -72,6 +73,7 @@ runners=(
   "UidtJobStartPolicyTestRunner"
   "UidtScheduleConflictPolicyTestRunner"
   "WorkStopReasonFormatterTestRunner"
+  "ProcessExitDiagnosticsTestRunner"
 )
 
 resolved_sources=()
