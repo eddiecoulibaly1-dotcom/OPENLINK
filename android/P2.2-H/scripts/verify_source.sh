@@ -49,6 +49,8 @@ required=(
   "app/src/main/java/com/openlinkrf/mobile/ApplicationExitInfoReader.kt"
   "app/src/test/java/com/openlinkrf/mobile/ProcessExitDiagnosticsTest.kt"
   "scripts/ProcessExitDiagnosticsTestRunner.kt"
+  "scripts/DownloadResumeStoreTestRunner.kt"
+  "scripts/run_resume_store_tests.sh"
   "scripts/android-stubs/androidx/work/WorkInfo.kt"
   "app/src/main/java/com/openlinkrf/mobile/SystemProxyPolicy.kt"
   "app/src/main/java/com/openlinkrf/mobile/PublicDnsPolicy.kt"
@@ -235,4 +237,11 @@ grep -Fq 'info.stopReason' app/src/main/java/com/openlinkrf/mobile/MainActivity.
 grep -Fq 'Build.VERSION.SDK_INT >= Build.VERSION_CODES.S' app/src/main/java/com/openlinkrf/mobile/MainActivity.kt
 grep -Fq 'editor.commit()' app/src/main/java/com/openlinkrf/mobile/UidtDownloadScheduler.kt
 grep -Fq 'STOP_REASON_QUOTA' app/src/main/java/com/openlinkrf/mobile/WorkStopReasonFormatter.kt
+resume_store="app/src/main/java/com/openlinkrf/mobile/DownloadResumeStore.kt"
+grep -Fq 'LinkOption.NOFOLLOW_LINKS' "$resume_store"
+grep -Fq 'Files.newInputStream' "$resume_store"
+grep -Fq 'Files.newOutputStream' "$resume_store"
+grep -Fq 'AtomicMoveNotSupportedException' "$resume_store"
+grep -Fq 'DownloadResumeStoreTestRunner' scripts/run_all_model_tests.sh
+
 echo "OPENLINK P2.2-H source integration checks: PASS"

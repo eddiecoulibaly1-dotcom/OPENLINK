@@ -722,3 +722,15 @@ Voir docs/UIDT_BATCH_41.md.
 - `main` reste `f20f7f3a2fbcee7e21fd0b302c34547e372a8669`; aucune fusion, aucun changement de production, signature ou secret. PR #2/#4/#5 ouvertes, brouillon et non fusionnées ; Issue #3 ouverte.
 
 Voir `docs/UIDT_BATCH_42.md`.
+
+
+## Batch 43 — durcissement des fichiers de reprise (2026-12-02 UTC)
+
+- `DownloadResumeStore` vérifie le parent réel et refuse les parents symboliques/non canoniques. Les fichiers partiels, métadonnées et temporaires sont ouverts en `NOFOLLOW_LINKS`; seules les entrées régulières sont lues.
+- La taille du partiel est relue après le parsing des métadonnées. L'écriture temporaire ne suit pas les liens symboliques; le repli de move ne s'applique qu'à `AtomicMoveNotSupportedException`. `clear()` supprime au plus le lien lui-même dans un parent validé, jamais sa cible.
+- Quatre régressions symlink ajoutées (partiel, métadonnées, temporaire, parent) ; les cibles externes restent intactes. Runner local Kotlin/JVM : 12/12 PASS.
+- `DownloadResumeStoreTestRunner` ajouté à `run_all_model_tests.sh`; `verify_source.sh` exige les tests et les invariants `NOFOLLOW_LINKS`.
+- Version staging `0.5.0-alpha.20`, versionCode 24. CI Android/Model et APK attendent la validation du commit Batch 43.
+- Aucun changement de `main`, aucune fusion, aucun changement de production, signature ou secrets. Aucun test matériel revendiqué.
+
+Voir `android/P2.2-H/docs/UIDT_BATCH_43.md`.

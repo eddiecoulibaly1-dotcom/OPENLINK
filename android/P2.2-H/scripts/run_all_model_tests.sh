@@ -69,6 +69,7 @@ runners=(
   "DownloadCacheCoordinatorTestRunner"
   "DailyDownloadBudgetTestRunner"
   "DownloadResumeProtocolTestRunner"
+  "DownloadResumeStoreTestRunner"
   "TransferSchedulerPolicyTestRunner"
   "UidtJobStartPolicyTestRunner"
   "UidtScheduleConflictPolicyTestRunner"
