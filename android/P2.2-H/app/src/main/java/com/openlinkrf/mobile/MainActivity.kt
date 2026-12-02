@@ -644,10 +644,25 @@ class MainActivity : Activity() {
         val uidtId = currentUidtJobId
         if (uidtId != null) {
             val status = UidtDownloadScheduler.readStatus(applicationContext, uidtId)
-            val pending = UidtDownloadScheduler.isPending(applicationContext, uidtId)
+            val pendingReason = JobSchedulerPendingReasonReader.read(applicationContext, uidtId)
+            val displayedState = when (pendingReason.state) {
+                PendingJobReadState.PENDING -> "en attente des conditions système"
+                PendingJobReadState.EXECUTING -> "en cours (JobScheduler)"
+                PendingJobReadState.MISSING -> "job absent de JobScheduler" +
+                    (status?.state?.let { " (dernier état local : $it)" } ?: "")
+                PendingJobReadState.UNSUPPORTED -> "diagnostic d'attente indisponible avant Android 14 (API 34)"
+                PendingJobReadState.UNAVAILABLE -> status?.state ?: "statut JobScheduler indisponible"
+            }
             downloadStatusView.text = buildString {
                 append("Mode : JobScheduler UIDT (Android 14+)\n")
-                append("État : ${status?.state ?: if (pending) "en attente des contraintes Android" else "programmé / état non encore publié"}\n")
+                append("État : $displayedState\n")
+                if (pendingReason.state == PendingJobReadState.PENDING) {
+                    pendingReason.reason?.let { reason ->
+                        append("Cause d'attente rapportée (une cause parmi les causes possibles) : " +
+                            JobSchedulerPendingReasonFormatter.label(Build.VERSION.SDK_INT, reason) +
+                            " (code " + reason + ")\n")
+                    }
+                }
                 if (status != null) append("Octets réseau transférés : ${status.transferredBytes}\n")
                 if (!status?.reason.isNullOrBlank()) append("Motif : ${status?.reason}\n")
                 status?.stopReason?.let { stopReason ->
