@@ -148,4 +148,17 @@ if [[ -z "$worker_lock_line" || -z "$worker_metadata_line" || -z "$uidt_lock_lin
   exit 1
 fi
 
+
+destination_lock_file="app/src/main/java/com/openlinkrf/mobile/DownloadDestinationLock.kt"
+for invariant in "FileChannel.open(" "channel.tryLock()" "OverlappingFileLockException" "LinkOption.NOFOLLOW_LINKS" "processLock.close()"; do
+  if ! grep -Fq "$invariant" "$destination_lock_file"; then
+    echo "::error::Cross-process destination-lock invariant missing: $invariant"
+    exit 1
+  fi
+done
+grep -Fq "a different process cannot lock the same destination" scripts/DownloadDestinationLockTestRunner.kt || {
+  echo "::error::Cross-process lock regression case missing."
+  exit 1
+}
+
 echo "OPENLINK P2.2-H source integration checks: PASS"
