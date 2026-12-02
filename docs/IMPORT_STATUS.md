@@ -370,3 +370,17 @@ See [Run 37 report](ANDROID_NETWORK_CALLBACK_RUN37.md). Main remains unchanged. 
 - The original ProxySafe ZIP is still absent from the current workspace and Library search. Full 113-file import remains incomplete and unverified; Git-tree counts are not substituted for archive reconciliation.
 - No phone/ADB access: Android 14/16 UIDT notifications, stop action, Task Manager stop, retry, captive portal, Wi-Fi/mobile, Data Saver, roaming and proxy acceptance remain pending.
 - main unchanged; PR #5 remains draft/open/unmerged. No production, signing, release or secrets changes.
+
+
+## Run 15 / Batch 29 — UIDT duplicate-schedule protection (2026-12-02 UTC)
+
+- Import branch base: aee4d4a73da10da34c3fa5157d235943551de980 (Run14 documentation head); main remains f20f7f3a2fbcee7e21fd0b302c34547e372a8669.
+- Official Android JobScheduler documentation confirms schedule(JobInfo) replaces and stops an already-running job with the same ID; getAllPendingJobs() includes jobs currently started. This exposed a duplicate-confirmation hazard because the previous OPENLINK UIDT job ID included URL plus byte cap.
+- Batch29 adds UidtScheduleConflictPolicy.kt, seven JUnit cases, a standalone runner and source-verifier invariants. Job IDs are now stable per URL; existing pending/running OPENLINK jobs for that URL are reused, changed cap/metered settings are not applied to an active transfer, and unrelated ID collisions fail closed.
+- If JobScheduler cannot be queried, the UI does not fall back to WorkManager, avoiding a concurrent write to the same URL-keyed file. A duplicate request returns the existing job ID and does not call schedule() again.
+- Local Kotlin/JVM runner: 7/7 PASS. Android JUnit, source verifier and assembleDebug are pending the branch CI run; no CI result or APK is claimed yet.
+- Original ProxySafe 113-file archive remains unavailable in the current workspace. The full source import remains incomplete/unverified; Git tree counts are not substituted for archive-path reconciliation.
+- No physical Android device/ADB; UIDT notifications, Task Manager stop/retry, real Wi-Fi/cellular, captive portal, metered/Data Saver, roaming and proxy acceptance remain pending.
+- main remains unchanged; PR #5 remains open/draft/unmerged. No production, release, signing or secrets changes.
+
+See android/P2.2-H/docs/UIDT_BATCH_29.md for implementation and test details.
