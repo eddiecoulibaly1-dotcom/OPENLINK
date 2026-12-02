@@ -734,3 +734,15 @@ Voir `docs/UIDT_BATCH_42.md`.
 - Aucun changement de `main`, aucune fusion, aucun changement de production, signature ou secrets. Aucun test matériel revendiqué.
 
 Voir `android/P2.2-H/docs/UIDT_BATCH_43.md`.
+
+
+### Vérification finale Batch 43 — alpha.20 (2026-12-02 UTC)
+
+- Android Run 75 [46914430613](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46914430613) SUCCESS sur `a3e93889502264a836abc69014986eb4ed17b7d7` : JDK17, SDK35/Build Tools 35.0.0, Gradle8.9, source verifier, `testDebugUnitTest`, `assembleDebug`, SHA-256 et upload réussis ; BUILD SUCCESSFUL en 2 min 9 s.
+- Model Run 92 [46914430632](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46914430632) SUCCESS ; `DownloadResumeStoreTestRunner: 12/12 PASS`, y compris dans la suite combinée et le test séparé des stores persistants.
+- Version construite : `0.5.0-alpha.20`, versionCode 24, minSdk29, compileSdk35.
+- Artefact 15624942052, ZIP 3 315 105 octets, SHA-256 `ff251659fc5b1186369d065d58d2ec33f1c120fbd92ec1666c3acbdc9ec7b090`, expiration 2026-12-16T15:28:15Z.
+- APK : 9 362 232 octets, SHA-256 `8fc0922d0b98775a0e02c94e01c02ae0356350b9199ceeaea54fc2e6e1703cca`. Checksum interne et intégrité ZIP vérifiés. Copie locale `/mnt/data/OPENLINK_RF_Mobile_0.5.0-alpha.20_Run75.apk` et sidecar.
+- Aucun appareil/ADB : pas de test physique. Archive ProxySafe exacte toujours absente ; candidat de 110 fichiers non importé. Aucun changement de main, production, signature, secrets ou release ; aucune fusion de PR.
+
+Voir `android/P2.2-H/docs/UIDT_BATCH_43.md`.
