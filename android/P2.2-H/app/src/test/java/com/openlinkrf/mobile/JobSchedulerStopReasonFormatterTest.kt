@@ -19,6 +19,11 @@ class JobSchedulerStopReasonFormatterTest {
     }
 
     @Test
+    fun workManagerOnlySentinelsAreNotAcceptedAsJobSchedulerReasons() {
+        assertTrue(JobSchedulerStopReasonFormatter.label(36, -128).contains("non reconnu"))
+    }
+
+    @Test
     fun userReasonDoesNotClaimTaskManagerUidtStop() {
         assertTrue(JobSchedulerStopReasonFormatter.label(36, 13).contains("ne prouve pas un arrêt Task Manager UIDT"))
     }
