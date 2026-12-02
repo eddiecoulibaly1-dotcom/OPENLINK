@@ -635,3 +635,22 @@ See `android/P2.2-H/docs/UIDT_BATCH_38.md` for the final Batch 38 report.
 - Artifact workflow Run 58 `46854403321` was built from code head `d06574d053b43fcc1b942d6801d59a241f49ffc0` (alpha.15), not the later Batch 38/alpha.16 source.
 - Local APK `/mnt/data/OPENLINK_RF_Mobile_0.5.0-alpha.15_Run58.apk`: 9,303,576 bytes; SHA-256 `3605eda2a20667711e5e7fbdce2e5be65f39c0c6b805c2c18461d6b72e1cdef7`; checksum sidecar matched and `unzip -t` reported no errors.
 - Batch 38 combined commit status still returns no contexts and no push-run records via the available connector. No alpha.16 APK or new CI success is claimed.
+
+
+### Batch 39 — correction du garde-fou CI et validation alpha.16 (2026-12-02 UTC)
+
+- Commit de correction : `8a4102572528c925b7336e8aac31ca8756fb0c2d` sur `import/full-p2-2-h`.
+- Cause des échecs Android Run 60–62 : `verify_source.sh` avait bien été actualisé pour vérifier les nouveaux appels `DownloadCacheCoordinator.tryReserve(..., ledgerDirectory)`, mais les deux contrôles d'ordre Worker/UIDT recherchaient encore l'ancienne signature à quatre arguments. Les lignes de contrôle ont été alignées sur les appels à cinq arguments incluant `filesDir/openlink_cache_reservations`. Aucun changement de logique de téléchargement n'a été effectué dans ce correctif.
+- Read-back : blob du vérificateur `0a7452e9299b1da736fdf9cf41902bb500c93620`; les deux nouveaux motifs Worker/UIDT sont présents.
+- Android Run 63 [46875779828](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46875779828) : **SUCCESS** sur le commit final. JDK 17, Android SDK 35, Build Tools 35.0.0, Gradle 8.9, vérificateur source, `testDebugUnitTest`, `assembleDebug`, SHA-256 et upload réussis. Gradle : BUILD SUCCESSFUL en 1 min 31 s.
+- Model Run 80 [46875779883](https://github.com/eddiecoulibaly1-dotcom/OPENLINK/actions/runs/46875779883) : **SUCCESS**, 324 lignes PASS, 0 FAIL ; compilation Worker + adaptateur HTTP épinglé contre stubs réussie.
+- Version compilée : `0.5.0-alpha.16`, versionCode 20, minSdk 29, compileSdk 35.
+- APK téléchargé depuis l'artefact GitHub `15601355032`, ZIP SHA-256 `360fd9d8d47e8727e050f467aad02980b8e17c9c4d2721d6d7e9ad9eb20349a3`. APK extrait : 9,328,456 octets, SHA-256 `6eb3e38247c46fcafd658c8f95c831e0fcd82b7d0b0c3944abbe1d01876a2594`; sidecar interne identique, intégrité ZIP du conteneur et de l'APK PASS. Copie vérifiée : `/mnt/data/OPENLINK_RF_Mobile_0.5.0-alpha.16_Run63.apk`.
+- Artefact expire le 16 décembre 2026 à 11:56:16 UTC.
+- Le tree de la branche finale contient 220 entrées, 165 blobs dont 121 sous `android/P2.2-H/`, sans troncature. `main` reste à `f20f7f3a2fbcee7e21fd0b302c34547e372a8669`; comparaison : 288 commits en avance, 2 en retard. PR #2, #4 et #5 restent ouvertes, draft et non fusionnées.
+- Le ZIP ProxySafe exact de 113 fichiers n'est toujours pas présent dans la bibliothèque. Le candidat de 110 fichiers `OPENLINK_RF_Mobile_P2_2_H_UIDT_Policy.zip` reste non importé car son SHA-256 diffère et son ancien transport impose `Proxy.NO_PROXY`, ce qui réintroduirait un contournement du proxy système.
+- Limites : aucun téléphone/ADB pour l'installation physique ; aucun test Android 14/16 réel, Task Manager Stop, Wi-Fi/cellulaire, roaming ou portail captif. Un avertissement non bloquant subsiste sur `Notification.Builder.addAction` déprécié.
+- Recherche officielle : UIDT API 34+, lancement depuis une fenêtre visible, notification et estimation réseau ; Task Manager Stop peut tuer immédiatement le processus sans `onStopJob()`, d'où la nécessité de persister l'état ([Android UIDT](https://developer.android.com/develop/background-work/background-tasks/uidt)). Android 16 applique des quotas d'exécution aux jobs WorkManager/JobScheduler/DownloadManager et recommande de journaliser les stop reasons ([Android 16](https://developer.android.com/about/versions/16/behavior-changes-all)). Les `FileLock` sont détenus au niveau JVM et ne remplacent pas une synchronisation des threads ([FileLock API](https://developer.android.com/reference/java/nio/channels/FileLock)).
+- Prochain lot : nettoyage borné et sûr des fichiers de verrouillage orphelins sous le verrou global, puis observabilité des stop reasons et validation sur appareil. Ne jamais supprimer un fichier de verrou actif ni contourner les contraintes UIDT.
+
+Voir aussi [rapport Batch 39](UIDT_BATCH_39.md).
