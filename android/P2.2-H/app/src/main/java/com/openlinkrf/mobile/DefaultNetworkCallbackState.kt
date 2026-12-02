@@ -18,7 +18,7 @@ data class DefaultNetworkCallbackState(
         copy(hasDefaultNetwork = true, awaitingCapabilities = false)
 
     fun onLost(): DefaultNetworkCallbackState =
-        copy(hasDefaultNetwork = false, awaitingCapabilities = false)
+        copy(hasDefaultNetwork = false, awaitingCapabilities = true)
 
     companion object {
         val INITIAL = DefaultNetworkCallbackState(
